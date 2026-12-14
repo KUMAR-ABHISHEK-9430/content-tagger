@@ -1,0 +1,47 @@
+# Draft v1. Definitions are also used in the LLM prompt, so keep them short and concrete.
+version: 1
+groups:
+  genre:
+    - {name: action, definition: "Physical conflict, fights, chases or stunts drive the story."}
+    - {name: adventure, definition: "A journey or quest to new or dangerous places."}
+    - {name: animation, definition: "The film is animated, not live action."}
+    - {name: biography, definition: "Tells the life story of a real person."}
+    - {name: comedy, definition: "Mainly meant to make the audience laugh."}
+    - {name: crime, definition: "Centres on criminals, crimes or their investigation."}
+    - {name: documentary, definition: "Non-fiction film about real events or people."}
+    - {name: drama, definition: "Serious story focused on characters and their emotions."}
+    - {name: family, definition: "Made for children and families to watch together."}
+    - {name: fantasy, definition: "Magic, myth or supernatural worlds that are not science based."}
+    - {name: horror, definition: "Meant to frighten, with monsters, killers or the supernatural."}
+    - {name: musical, definition: "Characters sing or dance as part of the story."}
+    - {name: romance, definition: "A love story is the main plot."}
+    - {name: science_fiction, definition: "Future technology, space, aliens or speculative science."}
+    - {name: thriller, definition: "Suspense around danger, a mystery or a threat to the hero."}
+    - {name: war, definition: "Set during a war, with combat or its direct effects."}
+    - {name: western, definition: "Set in the American Old West, with cowboys or outlaws."}
+  theme:
+    - {name: coming_of_age, definition: "A young person grows up or comes into adulthood."}
+    - {name: revenge, definition: "A character sets out to pay back a wrong done to them."}
+    - {name: family_conflict, definition: "Tension or a feud between family members."}
+    - {name: friendship, definition: "A friendship is central to the story."}
+    - {name: survival, definition: "Characters fight to stay alive against nature or a threat."}
+    - {name: betrayal, definition: "A trusted person turns against someone."}
+    - {name: redemption, definition: "A character makes up for past wrongs."}
+    - {name: political_intrigue, definition: "Power struggles, conspiracies or government plots."}
+    - {name: forbidden_love, definition: "A romance that family, society or rules oppose."}
+    - {name: good_vs_evil, definition: "A clear fight between heroes and a villainous force."}
+    - {name: identity, definition: "A character searches for or hides who they really are."}
+    - {name: loss_and_grief, definition: "Characters deal with death or a deep loss."}
+  mood:
+    - {name: dark, definition: "Bleak, grim or disturbing in tone."}
+    - {name: light_hearted, definition: "Playful, easygoing and fun in tone."}
+    - {name: tense, definition: "Keeps the viewer on edge with suspense."}
+    - {name: uplifting, definition: "Hopeful, leaves the viewer feeling good."}
+    - {name: romantic, definition: "Warm, tender and focused on love."}
+    - {name: melancholic, definition: "Sad, wistful or reflective in tone."}
+  advisory:
+    - {name: violence, definition: "Fights, killings, war or injuries are shown or described."}
+    - {name: sexual_content, definition: "Sex, nudity or sexual assault is part of the plot."}
+    - {name: substance_use, definition: "Drug, alcohol or tobacco abuse is part of the plot."}
+    - {name: strong_language, definition: "Frequent swearing or slurs are likely."}
+    - {name: frightening_scenes, definition: "Scenes likely to scare children."}
