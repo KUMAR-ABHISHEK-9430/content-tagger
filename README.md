@@ -1,0 +1,73 @@
+# Content tagger
+
+Tags films with genre, themes, mood and content advisories from their plot text.
+
+A cheap first-stage classifier tags every title. Only the titles it is unsure about go to an
+LLM on Amazon Bedrock, which gets similar titles from a FAISS index as examples. Every model is
+scored on a hand-labelled gold set. The service runs as a real-time API and as a nightly batch,
+both on AWS and both built with Terraform.
+
+> Status: week 7 of 12. Data prep, tag list, gold-set tooling and the baseline are in place.
+> Results go here once they come from a real run.
+
+## Tags
+
+40 tags in four groups, defined in [`config/tags.yaml`](config/tags.yaml):
+
+| Group | Tags |
+| --- | --- |
+| Genre (17) | action, adventure, animation, biography, comedy, crime, documentary, drama, family, fantasy, horror, musical, romance, science fiction, thriller, war, western |
+| Theme (12) | coming of age, revenge, family conflict, friendship, survival, betrayal, redemption, political intrigue, forbidden love, good vs evil, identity, loss and grief |
+| Mood (6) | dark, light-hearted, tense, uplifting, romantic, melancholic |
+| Advisory (5) | violence, sexual content, substance use, strong language, frightening scenes |
+
+## Data
+
+Download into `data/raw/` (not committed):
+
+- [Wikipedia Movie Plots](https://www.kaggle.com/datasets/jrobischon/wikipedia-movie-plots): `wiki_movie_plots_deduped.csv`
+- [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata): `tmdb_5000_movies.csv`
+
+Labels:
+
+- **Silver genres** come from the Wikipedia `Genre` column through [`config/genre_map.yaml`](config/genre_map.yaml).
+- **Silver themes** come from TMDB keywords through [`config/keyword_map.yaml`](config/keyword_map.yaml),
+  only for films that match a TMDB film (title + year within one year).
+- **Gold set**: 300 films labelled by hand with `scripts/label_gold.py`, split into `gold_dev` (100)
+  and `gold_test` (200). `gold_test` is used once, for the final numbers.
+
+A film with no mapped genre or no TMDB match has *unknown* labels for that group, not negative
+ones. The baseline skips those cells when training.
+
+## Run locally
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+pip install -e ".[dev,embed]"
+
+python -m tagger.data.prepare                  # clean, match, split, sample the gold set
+python scripts/label_gold.py --labeller you    # label the gold set (resumable)
+python -m tagger.models.baseline train         # embeddings + logistic regression, thresholds on val
+python -m tagger.models.baseline score --split gold_dev
+```
+
+Settings live in [`config/settings.yaml`](config/settings.yaml). Any key can be overridden with an
+environment variable, e.g. `TAGGER__DATA__MIN_PLOT_WORDS=80`.
+
+## Tests
+
+```bash
+ruff check . && ruff format --check .
+pytest
+```
+
+## Layout
+
+```
+src/tagger/      package: data, models, evaluate, common (more to come)
+config/          tags.yaml, genre_map.yaml, keyword_map.yaml, settings.yaml
+scripts/         label_gold.py, bedrock_check.py
+tests/           unit tests and a small end-to-end test
+infra/terraform/ AWS resources (from week 8)
+reports/         metrics and data summaries from real runs
+```
