@@ -7,8 +7,8 @@ LLM on Amazon Bedrock, which gets similar titles from a FAISS index as examples.
 scored on a hand-labelled gold set. The service runs as a real-time API and as a nightly batch,
 both on AWS and both built with Terraform.
 
-> Status: week 7 of 12. Data prep, tag list, gold-set tooling and the baseline are in place.
-> Results go here once they come from a real run.
+> Status: week 8 of 12. Baseline, fine-tuned encoders and a local LLM tagger can all be scored
+> on `gold_dev`. Results go here once they come from a real run.
 
 ## Tags
 
@@ -51,6 +51,29 @@ python -m tagger.models.baseline train         # embeddings + logistic regressio
 python -m tagger.models.baseline score --split gold_dev
 ```
 
+Fine-tuned encoders and the LLM tagger (a CUDA build of torch is strongly recommended):
+
+```bash
+uv pip install -e ".[train,llm,track]"
+
+python -m tagger.models.encoder train --run distilbert_head --max-train 2000   # quick check
+python -m tagger.models.encoder train --run distilbert_head_tail
+python -m tagger.models.encoder score --run distilbert_head_tail --split gold_dev
+
+python -m tagger.llm.run --backend qwen05 --split gold_dev   # local Hugging Face model
+python -m tagger.evaluate.compare --split gold_dev           # one table for every model
+
+mlflow ui --backend-store-uri sqlite:///mlflow.db            # runs, params and metrics
+```
+
+Encoder runs (checkpoint, truncation, batch size) and LLM backends are listed in
+`config/settings.yaml`. LLM prompts are versioned files in [`prompts/`](prompts/); every call is
+logged with its prompt version, tokens, latency and cost. A Bedrock backend is there too, and
+refuses runs over 50 films without `--allow-over-50`.
+
+MLflow runs locally against a SQLite file. SageMaker's managed MLflow bills per hour while the
+server is up, so it isn't used.
+
 Settings live in [`config/settings.yaml`](config/settings.yaml). Any key can be overridden with an
 environment variable, e.g. `TAGGER__DATA__MIN_PLOT_WORDS=80`.
 
@@ -64,8 +87,9 @@ pytest
 ## Layout
 
 ```
-src/tagger/      package: data, models, evaluate, common (more to come)
+src/tagger/      package: data, models, llm, evaluate, common (more to come)
 config/          tags.yaml, genre_map.yaml, keyword_map.yaml, settings.yaml
+prompts/         versioned LLM prompts
 scripts/         label_gold.py, bedrock_check.py
 tests/           unit tests and a small end-to-end test
 infra/terraform/ AWS resources (from week 8)
