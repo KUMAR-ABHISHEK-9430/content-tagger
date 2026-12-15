@@ -43,19 +43,43 @@ def make_tagger(settings: dict, name: str, backend=None) -> LLMTagger:
     )
 
 
-def tag_frame(tagger: LLMTagger, df, chunk: int) -> list:
+def similar_films(settings: dict, df, k: int, embedder=None) -> list:
+    """K retrieved examples per film from the FAISS index."""
+    from tagger.models.baseline import embed_films, make_embedder
+    from tagger.retrieval.index import Retriever, index_dir
+
+    ret = Retriever.load(index_dir(settings))
+    vecs = embed_films(settings, df, embedder or make_embedder(settings["baseline"]))
+    return ret.search(vecs, k, exclude=df["film_id"].tolist())
+
+
+def tag_frame(tagger: LLMTagger, df, chunk: int, examples: list | None = None) -> list:
     """Tag every row of a frame in chunks, logging progress."""
     results = []
+    examples = examples or [None] * len(df)
     for i in range(0, len(df), chunk):
         part = df.iloc[i : i + chunk]
-        results += tagger.tag_many([(r.film_id, r.plot, None) for r in part.itertuples()])
+        ex = examples[i : i + chunk]
+        items = [(r.film_id, r.plot, e) for r, e in zip(part.itertuples(), ex, strict=True)]
+        results += tagger.tag_many(items)
         bad = sum(not r.valid for r in results)
         log.info("%d/%d films, %d invalid", len(results), len(df), bad)
     return results
 
 
-def run(settings: dict, name: str, split: str, limit: int | None = None, backend=None) -> dict:
-    """Tag every film in the split, write predictions and metrics."""
+def run(
+    settings: dict,
+    name: str,
+    split: str,
+    limit: int | None = None,
+    backend=None,
+    k: int = 0,
+    embedder=None,
+) -> dict:
+    """Tag every film in the split, write predictions and metrics.
+
+    ``k > 0`` adds that many similar films from the FAISS index to each prompt.
+    """
     cfg, tags = settings["llm"], load_tags()
     bcfg = cfg["backends"][name]
     tagger = make_tagger(settings, name, backend)
@@ -64,7 +88,9 @@ def run(settings: dict, name: str, split: str, limit: int | None = None, backend
     if limit:
         df, Y, M = df.iloc[:limit], Y[:limit], M[:limit]
 
-    results = tag_frame(tagger, df, bcfg.get("batch", 10))
+    examples = similar_films(settings, df, k, embedder) if k else None
+    results = tag_frame(tagger, df, bcfg.get("batch", 10), examples)
+    tag = f"llm_{name}_rag" if k else f"llm_{name}"
 
     pred = tag_matrix([r.tags for r in results], tags.names).astype(bool)
     lat = np.array([r.latency_s for r in results])
@@ -81,17 +107,18 @@ def run(settings: dict, name: str, split: str, limit: int | None = None, backend
         "cost_usd": round(sum(r.cost_usd for r in results), 4),
         "model_id": tagger.backend.model_id,
         "prompt_version": tagger.prompt_version,
+        "examples_k": k,
     }
     scores.update(stats)
 
     out = resolve(settings["paths"]["reports"]) / "metrics"
     out.mkdir(parents=True, exist_ok=True)
-    path = out / f"llm_{name}_{split}.json"
+    path = out / f"{tag}_{split}.json"
     path.write_text(json.dumps(scores, indent=2), encoding="utf-8")
     ids = df["film_id"].tolist()
-    save_predictions(settings, f"llm_{name}", split, ids, pred, tags.names, tags.names, None, stats)
+    save_predictions(settings, tag, split, ids, pred, tags.names, tags.names, None, stats)
     params = {"backend": bcfg, "split": split, "prompt_version": tagger.prompt_version}
-    log_run(settings, f"llm_{name}-{split}", params, {split: scores}, [path], {"model": name})
+    log_run(settings, f"{tag}-{split}", params, {split: scores}, [path], {"model": tag})
     scores["all_time"] = total_cost(log_path)
     return scores
 
@@ -102,6 +129,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--backend", required=True, help="a key under llm.backends in settings")
     p.add_argument("--split", default="gold_dev", choices=["val", "gold_dev", "gold_test"])
     p.add_argument("--limit", type=int, help="only the first N films")
+    p.add_argument("--examples", type=int, default=0, help="similar films per prompt (FAISS)")
     p.add_argument("--final", action="store_true", help="needed to touch gold_test")
     p.add_argument("--allow-over-50", action="store_true", help="Bedrock runs over 50 films")
     args = p.parse_args(argv)
@@ -112,7 +140,7 @@ def main(argv: list[str] | None = None) -> None:
     kind = settings["llm"]["backends"][args.backend]["kind"]
     if kind == "bedrock" and not args.allow_over_50 and (args.limit or 10**9) > BEDROCK_LIMIT:
         p.error(f"Bedrock on more than {BEDROCK_LIMIT} films needs --allow-over-50")
-    res = run(settings, args.backend, args.split, args.limit)
+    res = run(settings, args.backend, args.split, args.limit, k=args.examples)
     keys = ("micro_f1", "macro_f1", "n_tags_scored", "invalid_rate", "latency_p50_s", "cost_usd")
     print(json.dumps({k: res[k] for k in keys} | {"all_time": res["all_time"]}, indent=2))
 
