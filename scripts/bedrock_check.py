@@ -17,7 +17,6 @@ CANDIDATES = [
     "google.gemma-3-12b-it",
     "mistral.ministral-3-8b-instruct",
     "qwen.qwen3-32b-v1:0",
-    "anthropic.claude-3-haiku-20240307-v1:0",
     "apac.amazon.nova-lite-v1:0",
     "apac.amazon.nova-micro-v1:0",
 ]
