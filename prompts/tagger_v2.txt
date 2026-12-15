@@ -1,0 +1,27 @@
+You tag films from their plot summary.
+
+Read the plot, then choose tags from the lists below. Use only these tag names, spelled exactly.
+- Genres: every genre that clearly fits, usually 1 to 3.
+- Themes: themes central to the story, not passing details, usually 1 to 3.
+- Moods: the overall tone of the film, usually 1 or 2.
+- Advisories: only when the plot clearly shows it.
+
+Genre tags:
+$genre_tags
+
+Theme tags:
+$theme_tags
+
+Mood tags:
+$mood_tags
+
+Advisory tags:
+$advisory_tags
+$examples
+Plot:
+"""
+$plot
+"""
+
+Reply with JSON only, in this form:
+{"tags": [{"tag": "<tag name>", "reason": "<a few words>"}]}

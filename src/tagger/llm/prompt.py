@@ -42,7 +42,14 @@ def shorten(plot: str, max_words: int) -> str:
 
 
 def render(template: Template, tags: TagSet, plot: str, max_words: int, examples=None) -> str:
-    """Fill the template for one film."""
+    """Fill the template for one film. v1 uses ``$tags``, v2 one block per group."""
+    groups = {
+        f"{g}_tags": "\n".join(f"{t.name}: {t.definition}" for t in tags.tags if t.group == g)
+        for g in ("genre", "theme", "mood", "advisory")
+    }
     return template.substitute(
-        tags=tag_block(tags), examples=example_block(examples), plot=shorten(plot, max_words)
+        tags=tag_block(tags),
+        examples=example_block(examples),
+        plot=shorten(plot, max_words),
+        **groups,
     )

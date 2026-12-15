@@ -57,7 +57,7 @@ def test_llm_run_and_compare(workspace):
     saved = json.loads(
         (resolve(workspace["paths"]["reports"]) / "metrics" / "llm_fake_gold_dev.json").read_text()
     )
-    assert saved["prompt_version"] == "tagger_v1"
+    assert saved["prompt_version"] == "tagger_v2"
 
 
 def test_bedrock_guard():

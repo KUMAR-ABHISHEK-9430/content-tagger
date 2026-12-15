@@ -116,3 +116,31 @@ def test_make_backend_kinds():
     assert make_backend({"kind": "local", "model": "x"}).kind == "local"
     with pytest.raises(ValueError):
         make_backend({"kind": "nope", "model": "x"})
+
+
+class BatchBackend(FakeBackend):
+    def chat_batch(self, convs, max_tokens=384):
+        return [self.chat(c, max_tokens) for c in convs]
+
+
+def test_tag_many_retries_only_the_bad_ones(tmp_path):
+    backend = BatchBackend(['{"tags": [{"tag": "drama"}]}', "oops", '{"tags": [{"tag": "war"}]}'])
+    tagger = LLMTagger(backend, load_tags(), "tagger_v2", tmp_path / "c.jsonl")
+    res = tagger.tag_many([("a", "plot a", None), ("b", "plot b", None)])
+    assert [r.tags for r in res] == [["drama"], ["war"]]
+    assert [r.attempts for r in res] == [1, 2]
+    assert len(backend.seen) == 3
+
+
+def test_prompt_v2_lists_groups_without_brackets():
+    tags = load_tags()
+    text = render(load_template("tagger_v2"), tags, "plot", 400)
+    assert "Mood tags:\ndark:" in text and "[mood]" not in text
+    assert all(n in text for n in tags.names)
+
+
+def test_json_schema_limits_tags_to_the_list():
+    from tagger.llm.schema import json_schema
+
+    s = json_schema(["drama", "war"])
+    assert s["properties"]["tags"]["items"]["properties"]["tag"]["enum"] == ["drama", "war"]

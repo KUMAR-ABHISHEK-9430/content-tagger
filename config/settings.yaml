@@ -47,12 +47,14 @@ encoder:
     deberta_small: {checkpoint: microsoft/deberta-v3-small, truncation: head_tail, batch_size: 4, grad_accum: 4}
 
 llm:
-  prompt_version: tagger_v1
+  prompt_version: tagger_v2
   max_plot_words: 400
   max_new_tokens: 384
   backends:
     qwen05: {kind: local, model: Qwen/Qwen2.5-0.5B-Instruct}
     qwen15: {kind: local, model: Qwen/Qwen2.5-1.5B-Instruct, quantize: 4bit}
+    # needs a big GPU (molab); vLLM batches the films and constrains output to the tag schema
+    teacher: {kind: vllm, model: Qwen/Qwen3-30B-A3B-Instruct-2507-FP8, max_model_len: 4096, max_plot_words: 900, batch: 256}
     # prices per 1k tokens from the Bedrock pricing page for ap-south-1; fill in before use
     gptoss20b: {kind: bedrock, model: openai.gpt-oss-20b-1:0, price_in_per_1k: null, price_out_per_1k: null}
 

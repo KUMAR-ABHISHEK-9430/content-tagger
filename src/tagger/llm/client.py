@@ -57,34 +57,55 @@ class LLMTagger:
         self.max_new_tokens = max_new_tokens
         self.prices = prices or {}
 
+    def prompt(self, plot: str, examples: list[dict] | None = None) -> str:
+        """The rendered prompt for one film."""
+        return render(self.template, self.tags, plot, self.max_plot_words, examples)
+
     def tag(self, film_id: str, plot: str, examples: list[dict] | None = None) -> TagResult:
         """Tag one film. On invalid output, retry once with the error, then give up."""
-        prompt = render(self.template, self.tags, plot, self.max_plot_words, examples)
-        messages = [{"role": "user", "content": prompt}]
-        res = TagResult()
+        return self.tag_many([(film_id, plot, examples)])[0]
+
+    def tag_many(self, items: list[tuple]) -> list[TagResult]:
+        """Tag ``(film_id, plot, examples)`` items, batched when the backend can batch."""
+        convs = [[{"role": "user", "content": self.prompt(p, ex)}] for _, p, ex in items]
+        results = [TagResult() for _ in items]
+        todo = list(range(len(items)))
         for attempt in (1, 2):
-            reply = self.backend.chat(messages, self.max_new_tokens)
-            cost = call_cost(reply.input_tokens, reply.output_tokens, self.prices)
-            res.attempts = attempt
-            res.input_tokens += reply.input_tokens
-            res.output_tokens += reply.output_tokens
-            res.latency_s += reply.latency_s
-            res.cost_usd += cost
-            try:
-                out = parse_output(reply.text, self.allowed)
-                res.tags = out.names()
-                res.reasons = {t.tag: t.reason for t in out.tags}
-                res.valid, res.error = True, ""
-            except InvalidOutputError as e:
-                res.error = str(e)
-            self._log(film_id, attempt, reply, cost, res.valid, res.error)
-            if res.valid:
+            replies = self._send([convs[i] for i in todo])
+            retry = []
+            for i, reply in zip(todo, replies, strict=True):
+                self._apply(results[i], items[i][0], attempt, reply)
+                if not results[i].valid:
+                    convs[i] = convs[i] + [
+                        {"role": "assistant", "content": reply.text},
+                        {"role": "user", "content": RETRY.format(error=results[i].error)},
+                    ]
+                    retry.append(i)
+            todo = retry
+            if not todo:
                 break
-            messages += [
-                {"role": "assistant", "content": reply.text},
-                {"role": "user", "content": RETRY.format(error=res.error)},
-            ]
-        return res
+        return results
+
+    def _send(self, convs: list[list[dict]]):
+        if hasattr(self.backend, "chat_batch"):
+            return self.backend.chat_batch(convs, self.max_new_tokens)
+        return [self.backend.chat(c, self.max_new_tokens) for c in convs]
+
+    def _apply(self, res: TagResult, film_id: str, attempt: int, reply) -> None:
+        cost = call_cost(reply.input_tokens, reply.output_tokens, self.prices)
+        res.attempts = attempt
+        res.input_tokens += reply.input_tokens
+        res.output_tokens += reply.output_tokens
+        res.latency_s += reply.latency_s
+        res.cost_usd += cost
+        try:
+            out = parse_output(reply.text, self.allowed)
+            res.tags = out.names()
+            res.reasons = {t.tag: t.reason for t in out.tags}
+            res.valid, res.error = True, ""
+        except InvalidOutputError as e:
+            res.error = str(e)
+        self._log(film_id, attempt, reply, cost, res.valid, res.error)
 
     def _log(self, film_id, attempt, reply, cost, valid, error) -> None:
         rec = {

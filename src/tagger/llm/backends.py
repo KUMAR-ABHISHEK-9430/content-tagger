@@ -88,6 +88,64 @@ class LocalHF:
         )
 
 
+class VLLM:
+    """Batched generation with vLLM. Output is constrained to the tag JSON schema."""
+
+    kind = "vllm"
+
+    def __init__(
+        self,
+        model: str,
+        max_model_len: int = 4096,
+        gpu_memory_utilization: float = 0.9,
+        chat_template_kwargs: dict | None = None,
+        schema: dict | None = None,
+        **_,
+    ):
+        self.model_id = model
+        self.max_model_len = max_model_len
+        self.gpu_memory_utilization = gpu_memory_utilization
+        self.template_kwargs = chat_template_kwargs or {}
+        self.schema = schema
+        self._llm = None
+
+    def _params(self, max_tokens: int):
+        from vllm import SamplingParams
+        from vllm.sampling_params import StructuredOutputsParams
+
+        so = StructuredOutputsParams(json=self.schema) if self.schema else None
+        return SamplingParams(
+            temperature=0, max_tokens=max_tokens, repetition_penalty=1.05, structured_outputs=so
+        )
+
+    def chat_batch(self, conversations: list[list[dict]], max_tokens: int = 384) -> list[Reply]:
+        """One reply per conversation; latency is the batch time split evenly."""
+        if self._llm is None:
+            from vllm import LLM
+
+            self._llm = LLM(
+                self.model_id,
+                max_model_len=self.max_model_len,
+                gpu_memory_utilization=self.gpu_memory_utilization,
+            )
+        t0 = time.perf_counter()
+        outs = self._llm.chat(
+            conversations,
+            self._params(max_tokens),
+            chat_template_kwargs=self.template_kwargs or None,
+            use_tqdm=True,
+        )
+        each = (time.perf_counter() - t0) / max(len(outs), 1)
+        return [
+            Reply(o.outputs[0].text, len(o.prompt_token_ids), len(o.outputs[0].token_ids), each)
+            for o in outs
+        ]
+
+    def chat(self, messages: list[dict], max_tokens: int = 384) -> Reply:
+        """Single conversation."""
+        return self.chat_batch([messages], max_tokens)[0]
+
+
 class Bedrock:
     """Bedrock Converse API. Credentials come from the usual AWS profile/env, never from code."""
 
@@ -116,11 +174,13 @@ class Bedrock:
         return Reply(text, u["inputTokens"], u["outputTokens"], time.perf_counter() - t0)
 
 
-def make_backend(cfg: dict, region: str = "ap-south-1"):
+def make_backend(cfg: dict, region: str = "ap-south-1", schema: dict | None = None):
     """Build a backend from one ``llm.backends`` entry."""
     kind = cfg["kind"]
     if kind == "local":
         return LocalHF(**cfg)
+    if kind == "vllm":
+        return VLLM(schema=schema, **cfg)
     if kind == "bedrock":
         return Bedrock(region=region, **cfg)
     raise ValueError(f"unknown backend kind: {kind}")

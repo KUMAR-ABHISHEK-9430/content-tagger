@@ -39,6 +39,20 @@ class InvalidOutputError(ValueError):
     """The reply was not valid JSON for the schema."""
 
 
+def json_schema(allowed: list[str], max_tags: int = 15) -> dict:
+    """JSON schema for constrained decoding: tag names can only come from the list."""
+    item = {
+        "type": "object",
+        "properties": {"tag": {"enum": list(allowed)}, "reason": {"type": "string"}},
+        "required": ["tag", "reason"],
+    }
+    return {
+        "type": "object",
+        "properties": {"tags": {"type": "array", "items": item, "maxItems": max_tags}},
+        "required": ["tags"],
+    }
+
+
 def _json_part(text: str) -> str:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
     start, end = text.find("{"), text.rfind("}")

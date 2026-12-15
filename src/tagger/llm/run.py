@@ -20,36 +20,51 @@ from tagger.evaluate.metrics import f1_scores
 from tagger.evaluate.predictions import save_predictions
 from tagger.llm.backends import make_backend
 from tagger.llm.client import LLMTagger, total_cost
+from tagger.llm.schema import json_schema
 
 log = logging.getLogger(__name__)
 BEDROCK_LIMIT = 50
+
+
+def make_tagger(settings: dict, name: str, backend=None) -> LLMTagger:
+    """LLM tagger for one ``llm.backends`` entry; per-backend keys override the llm defaults."""
+    cfg, tags = settings["llm"], load_tags()
+    bcfg = cfg["backends"][name]
+    schema = json_schema(tags.names)
+    backend = backend or make_backend(bcfg, settings["aws"]["region"], schema)
+    return LLMTagger(
+        backend,
+        tags,
+        bcfg.get("prompt_version", cfg["prompt_version"]),
+        resolve(settings["paths"]["processed"]).parent / "llm_logs" / "calls.jsonl",
+        bcfg.get("max_plot_words", cfg["max_plot_words"]),
+        bcfg.get("max_new_tokens", cfg["max_new_tokens"]),
+        prices=bcfg,
+    )
+
+
+def tag_frame(tagger: LLMTagger, df, chunk: int) -> list:
+    """Tag every row of a frame in chunks, logging progress."""
+    results = []
+    for i in range(0, len(df), chunk):
+        part = df.iloc[i : i + chunk]
+        results += tagger.tag_many([(r.film_id, r.plot, None) for r in part.itertuples()])
+        bad = sum(not r.valid for r in results)
+        log.info("%d/%d films, %d invalid", len(results), len(df), bad)
+    return results
 
 
 def run(settings: dict, name: str, split: str, limit: int | None = None, backend=None) -> dict:
     """Tag every film in the split, write predictions and metrics."""
     cfg, tags = settings["llm"], load_tags()
     bcfg = cfg["backends"][name]
-    backend = backend or make_backend(bcfg, settings["aws"]["region"])
-    log_path = resolve(settings["paths"]["processed"]).parent / "llm_logs" / "calls.jsonl"
-    tagger = LLMTagger(
-        backend,
-        tags,
-        cfg["prompt_version"],
-        log_path,
-        cfg["max_plot_words"],
-        cfg["max_new_tokens"],
-        prices=bcfg,
-    )
+    tagger = make_tagger(settings, name, backend)
+    log_path = tagger.log_path
     df, Y, M = load_split(settings, split, tags)
     if limit:
         df, Y, M = df.iloc[:limit], Y[:limit], M[:limit]
 
-    results = []
-    for i, row in enumerate(df.itertuples(index=False), 1):
-        results.append(tagger.tag(row.film_id, row.plot))
-        if i % 10 == 0 or i == len(df):
-            bad = sum(not r.valid for r in results)
-            log.info("%d/%d films, %d invalid", i, len(df), bad)
+    results = tag_frame(tagger, df, bcfg.get("batch", 10))
 
     pred = tag_matrix([r.tags for r in results], tags.names).astype(bool)
     lat = np.array([r.latency_s for r in results])
@@ -65,7 +80,7 @@ def run(settings: dict, name: str, split: str, limit: int | None = None, backend
         "output_tokens": int(sum(r.output_tokens for r in results)),
         "cost_usd": round(sum(r.cost_usd for r in results), 4),
         "model_id": backend.model_id,
-        "prompt_version": cfg["prompt_version"],
+        "prompt_version": tagger.prompt_version,
     }
     scores.update(stats)
 
@@ -75,7 +90,7 @@ def run(settings: dict, name: str, split: str, limit: int | None = None, backend
     path.write_text(json.dumps(scores, indent=2), encoding="utf-8")
     ids = df["film_id"].tolist()
     save_predictions(settings, f"llm_{name}", split, ids, pred, tags.names, tags.names, None, stats)
-    params = {"backend": bcfg, "split": split, "prompt_version": cfg["prompt_version"]}
+    params = {"backend": bcfg, "split": split, "prompt_version": tagger.prompt_version}
     log_run(settings, f"llm_{name}-{split}", params, {split: scores}, [path], {"model": name})
     scores["all_time"] = total_cost(log_path)
     return scores
