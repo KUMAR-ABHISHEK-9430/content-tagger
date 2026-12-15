@@ -1,0 +1,3 @@
+# copy to terraform.tfvars (git-ignored) and fill in
+profile     = "abhishek-nielsen-tools"
+bucket_name = "content-tagger-<your-suffix>"
