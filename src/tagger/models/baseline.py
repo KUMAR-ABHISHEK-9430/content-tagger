@@ -84,13 +84,15 @@ class BaselineModel:
         return joblib.load(path)
 
 
-def _embedder(cfg: dict) -> Embedder:
+def make_embedder(cfg: dict) -> Embedder:
+    """Embedder from the ``baseline`` settings."""
     return Embedder(
         cfg["embedding_model"], cfg["batch_size"], cfg["max_seq_length"], cfg.get("device", "auto")
     )
 
 
-def _embed(settings: dict, df: pd.DataFrame, embedder) -> np.ndarray:
+def embed_films(settings: dict, df: pd.DataFrame, embedder) -> np.ndarray:
+    """Plot vectors for a frame of films, cached on disk."""
     cache = resolve(settings["paths"]["processed"]) / "embeddings"
     return cached_encode(embedder, df["film_id"].tolist(), df["plot"].tolist(), cache)
 
@@ -98,10 +100,10 @@ def _embed(settings: dict, df: pd.DataFrame, embedder) -> np.ndarray:
 def train(settings: dict, embedder=None) -> dict:
     """Train on ``train``, tune thresholds on ``val``, save the model and val scores."""
     cfg, tags = settings["baseline"], load_tags()
-    embedder = embedder or _embedder(cfg)
+    embedder = embedder or make_embedder(cfg)
     tr, Ytr, Mtr = load_split(settings, "train", tags)
     va, Yva, Mva = load_split(settings, "val", tags)
-    Xtr, Xva = _embed(settings, tr, embedder), _embed(settings, va, embedder)
+    Xtr, Xva = embed_films(settings, tr, embedder), embed_films(settings, va, embedder)
 
     model = BaselineModel(tags.names, cfg["embedding_model"], cfg["C"]).fit(Xtr, Ytr, Mtr)
     model.tune_thresholds(model.predict_proba(Xva), Yva, Mva)
@@ -120,9 +122,9 @@ def score(settings: dict, split: str, embedder=None) -> dict:
     """Score the saved model on a split, only over the tags it was trained on."""
     cfg, tags = settings["baseline"], load_tags()
     model = BaselineModel.load(resolve(settings["paths"]["models"]) / "baseline" / "model.joblib")
-    embedder = embedder or _embedder(cfg)
+    embedder = embedder or make_embedder(cfg)
     df, Y, M = load_split(settings, split, tags)
-    X = _embed(settings, df, embedder)
+    X = embed_films(settings, df, embedder)
     cols = [tags.names.index(n) for n in model.trained_tags]
     pred, proba = model.predict(X), model.predict_proba(X)
     scores = f1_scores(Y[:, cols], pred[:, cols], model.trained_tags, M[:, cols])
