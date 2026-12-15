@@ -25,8 +25,9 @@ gold:
 
 baseline:
   embedding_model: BAAI/bge-small-en-v1.5
-  batch_size: 32
+  batch_size: 64
   max_seq_length: 512
+  device: auto  # cuda if torch sees a GPU, else cpu
   C: 1.0
 
 aws:

@@ -120,7 +120,9 @@ def load_split(settings: dict, split: str, tags: TagSet) -> tuple[pd.DataFrame, 
 
 
 def _embedder(cfg: dict) -> Embedder:
-    return Embedder(cfg["embedding_model"], cfg["batch_size"], cfg["max_seq_length"])
+    return Embedder(
+        cfg["embedding_model"], cfg["batch_size"], cfg["max_seq_length"], cfg.get("device", "auto")
+    )
 
 
 def _embed(settings: dict, df: pd.DataFrame, embedder) -> np.ndarray:
