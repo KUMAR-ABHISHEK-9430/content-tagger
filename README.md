@@ -42,8 +42,8 @@ ones. The baseline skips those cells when training.
 ## Run locally
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
-pip install -e ".[dev,embed]"
+uv venv --python 3.11 && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+uv pip install -e ".[dev,embed]"
 
 python -m tagger.data.prepare                  # clean, match, split, sample the gold set
 python scripts/label_gold.py --labeller you    # label the gold set (resumable)
