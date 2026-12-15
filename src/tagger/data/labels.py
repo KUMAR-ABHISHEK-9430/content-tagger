@@ -1,4 +1,4 @@
-"""Silver labels: genres from Wikipedia, themes from TMDB keywords."""
+"""Silver labels: genres from Wikipedia, themes and advisories from TMDB keywords."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def add_silver_labels(
     genre_mapper: GenreMapper,
     keyword_map: dict,
 ) -> pd.DataFrame:
-    """Add ``genre_tags``, ``theme_tags`` and the ``has_genre`` / ``has_theme`` flags.
+    """Add ``<group>_tags`` and ``has_<group>`` for genre, theme and advisory.
 
     A film without a mapped genre or without a TMDB match has *unknown* labels for that
     group, not negative ones, so models must skip it for that group.
@@ -30,8 +30,10 @@ def add_silver_labels(
     ).set_index("film_id")
     df["tmdb_match"] = df["film_id"].map(m["match_type"]).fillna("none")
     kws = df["film_id"].map(m["tmdb_keywords"])
-    df["theme_tags"] = [map_keywords(k, keyword_map) if isinstance(k, list) else [] for k in kws]
-    df["has_theme"] = df["tmdb_match"] != "none"
+    for group in ("theme", "advisory"):
+        gmap = keyword_map.get(group, {})
+        df[f"{group}_tags"] = [map_keywords(k, gmap) if isinstance(k, list) else [] for k in kws]
+        df[f"has_{group}"] = df["tmdb_match"] != "none"
     return df
 
 

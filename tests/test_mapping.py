@@ -27,6 +27,9 @@ def mapper():
         ("tokusatsu kaiju", ["action", "science_fiction"]),
         ("romantic comedy drama", ["comedy", "drama", "romance"]),
         ("children's", ["family"]),
+        ("wuxia", ["action", "fantasy"]),
+        ("comedy (live action)", ["comedy"]),
+        ("national board of review", []),
         ("unknown", []),
         ("", []),
         (None, []),
@@ -50,6 +53,8 @@ def test_unknown_target_fails():
 def test_keywords():
     kws = parse_json_names('[{"id": 1, "name": "Revenge"}, {"id": 2, "name": "dog"}]')
     assert kws == ["revenge", "dog"]
-    assert map_keywords(kws, load_yaml("keyword_map.yaml")) == ["revenge"]
+    km = load_yaml("keyword_map.yaml")
+    assert map_keywords(kws, km["theme"]) == ["revenge"]
+    assert map_keywords(["murder", "drug"], km["advisory"]) == ["substance_use", "violence"]
     assert parse_json_names("not json") == []
     assert parse_json_names(None) == []

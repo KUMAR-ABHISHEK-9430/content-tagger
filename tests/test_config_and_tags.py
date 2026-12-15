@@ -21,4 +21,6 @@ def test_maps_only_use_known_tags():
     tags = load_tags()
     gm = load_yaml("genre_map.yaml")
     check_targets({**gm["phrases"], **gm["tokens"]}, set(tags.in_group("genre")))
-    check_targets(load_yaml("keyword_map.yaml"), set(tags.in_group("theme")))
+    km = load_yaml("keyword_map.yaml")
+    check_targets(km["theme"], set(tags.in_group("theme")))
+    check_targets(km["advisory"], set(tags.in_group("advisory")))

@@ -32,6 +32,7 @@ def test_prepare_end_to_end(workspace):
     films = pd.read_parquet(proc / "films.parquet")
     assert summary["rows"]["films"] == len(films) == 120
     assert summary["tmdb_matched"] == 40
+    assert films["has_advisory"].sum() == 40
     assert set(films["split"]) == {"train", "val", "catalogue_holdout", "gold"}
     assert (films["split"] == "gold").sum() == 20
     gold = pd.read_parquet(resolve(workspace["paths"]["gold"]) / "gold_candidates.parquet")

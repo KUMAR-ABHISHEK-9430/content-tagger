@@ -21,9 +21,11 @@ from tagger.data.split import split_films
 from tagger.data.tmdb import match_tmdb, read_tmdb
 
 log = logging.getLogger(__name__)
+SILVER = ["genre_tags", "theme_tags", "advisory_tags"]
 KEEP = [
     "film_id", "title", "year", "origin", "genre_raw", "plot", "plot_words",
-    "genre_tags", "has_genre", "theme_tags", "has_theme", "tmdb_match",
+    "genre_tags", "has_genre", "theme_tags", "has_theme", "advisory_tags", "has_advisory",
+    "tmdb_match",
 ]  # fmt: skip
 
 
@@ -43,7 +45,8 @@ def run(settings: dict) -> dict:
     matches = match_tmdb(wiki, tmdb, dcfg["year_tolerance"], dcfg["fuzzy_threshold"])
 
     keyword_map = load_yaml("keyword_map.yaml")
-    check_targets(keyword_map, set(tags.in_group("theme")))
+    for group in ("theme", "advisory"):
+        check_targets(keyword_map[group], set(tags.in_group(group)))
     mapper = GenreMapper(load_yaml("genre_map.yaml"), known_tags=tags.in_group("genre"))
     films = add_silver_labels(wiki, tmdb, matches, mapper, keyword_map)[KEEP]
 
@@ -54,11 +57,8 @@ def run(settings: dict) -> dict:
         log.info("reusing %d gold candidates", len(gold))
     else:
         g = settings["gold"]
-        gold = sample_gold(
-            films, ["genre_tags", "theme_tags"], g["size"], g["min_per_tag"], settings["seed"]
-        )
-        cols = ["genre_tags", "theme_tags"]
-        gold["split"] = split_gold(gold, cols, g["dev_size"], settings["seed"])
+        gold = sample_gold(films, SILVER, g["size"], g["min_per_tag"], settings["seed"])
+        gold["split"] = split_gold(gold, SILVER, g["dev_size"], settings["seed"])
         gold.to_parquet(cand_path, index=False)
 
     s = settings["splits"]
@@ -77,7 +77,10 @@ def run(settings: dict) -> dict:
         {
             "keyword": kw.index,
             "count": kw.values,
-            "mapped_to": [keyword_map.get(k, []) for k in kw.index],
+            "mapped_to": [
+                keyword_map["theme"].get(k, []) + keyword_map["advisory"].get(k, [])
+                for k in kw.index
+            ],
         }
     ).to_csv(reports / "tmdb_keywords.csv", index=False)
     summary = {
@@ -99,7 +102,7 @@ def run(settings: dict) -> dict:
 
 def _tag_counts(df: pd.DataFrame) -> dict[str, int]:
     out: dict[str, int] = {}
-    for col in ("genre_tags", "theme_tags"):
+    for col in SILVER:
         for ts in df[col]:
             for t in ts:
                 out[t] = out.get(t, 0) + 1
