@@ -46,6 +46,16 @@ encoder:
     distilbert_head_tail: {checkpoint: distilbert-base-uncased, truncation: head_tail}
     deberta_small: {checkpoint: microsoft/deberta-v3-small, truncation: head_tail, batch_size: 4, grad_accum: 4}
 
+llm:
+  prompt_version: tagger_v1
+  max_plot_words: 400
+  max_new_tokens: 384
+  backends:
+    qwen05: {kind: local, model: Qwen/Qwen2.5-0.5B-Instruct}
+    qwen15: {kind: local, model: Qwen/Qwen2.5-1.5B-Instruct, quantize: 4bit}
+    # prices per 1k tokens from the Bedrock pricing page for ap-south-1; fill in before use
+    gptoss20b: {kind: bedrock, model: openai.gpt-oss-20b-1:0, price_in_per_1k: null, price_out_per_1k: null}
+
 tracking:
   enabled: true
   uri: sqlite:///mlflow.db

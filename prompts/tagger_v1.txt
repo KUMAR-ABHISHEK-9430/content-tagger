@@ -1,0 +1,15 @@
+You tag films from their plot summary.
+
+Choose every tag from the list below that clearly fits the film. Use only these tag names,
+spelled exactly as written. Most films get between 3 and 8 tags.
+
+Tags (name: meaning):
+$tags
+$examples
+Plot:
+"""
+$plot
+"""
+
+Reply with JSON only, no other text, in this form:
+{"tags": [{"tag": "<tag name>", "reason": "<a few words from the plot>"}]}
