@@ -30,6 +30,22 @@ baseline:
   device: auto  # cuda if torch sees a GPU, else cpu
   C: 1.0
 
+encoder:
+  device: auto
+  epochs: 2
+  lr: 5.0e-5
+  batch_size: 8
+  grad_accum: 2  # effective batch 16
+  eval_batch_size: 32
+  max_length: 512
+  head_tokens: 128  # head_tail keeps these from the start, the rest from the end
+  max_pos_weight: 30
+  seed: 42
+  runs:
+    distilbert_head: {checkpoint: distilbert-base-uncased, truncation: head}
+    distilbert_head_tail: {checkpoint: distilbert-base-uncased, truncation: head_tail}
+    deberta_small: {checkpoint: microsoft/deberta-v3-small, truncation: head_tail, batch_size: 4, grad_accum: 4}
+
 tracking:
   enabled: true
   uri: sqlite:///mlflow.db

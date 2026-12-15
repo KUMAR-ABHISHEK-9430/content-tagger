@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 embed = ["sentence-transformers>=3.0"]
+train = ["transformers>=4.56", "sentencepiece>=0.2", "protobuf>=4"]
 track = ["mlflow>=3.0"]
 aws = ["boto3>=1.35"]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
