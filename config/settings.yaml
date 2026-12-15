@@ -69,6 +69,13 @@ llm:
     # prices per 1k tokens from the Bedrock pricing page for ap-south-1; fill in before use
     gptoss20b: {kind: bedrock, model: openai.gpt-oss-20b-1:0, price_in_per_1k: null, price_out_per_1k: null}
 
+cascade:
+  tolerance: 0.01  # pick the cheapest band within this much macro F1 of the best
+  # Qwen3 32B on Bedrock, on-demand list price per 1k tokens (pricing page, Dec 2026)
+  price_in_per_1k: 0.0001545
+  price_out_per_1k: 0.000618
+  price_source: Bedrock on-demand list price for Qwen3 32B, Dec 2026
+
 tracking:
   enabled: true
   uri: sqlite:///mlflow.db
