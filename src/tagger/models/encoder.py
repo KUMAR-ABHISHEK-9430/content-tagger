@@ -91,6 +91,7 @@ class Encoder:
             src,
             num_labels=n_labels,
             problem_type="multi_label_classification",
+            dtype=torch.float32,  # some checkpoints ship fp16 weights; autocast does the fp16 part
             ignore_mismatched_sizes=model_dir is None,
         ).to(self.device)
         self.torch = torch
