@@ -1,0 +1,150 @@
+{
+  "micro_f1": 0.4833538840937115,
+  "macro_f1": 0.4302765816141858,
+  "n_tags_scored": 33,
+  "per_tag": {
+    "action": {
+      "f1": 0.48,
+      "support": 14
+    },
+    "adventure": {
+      "f1": 0.2,
+      "support": 9
+    },
+    "animation": {
+      "f1": 0.4444,
+      "support": 5
+    },
+    "biography": {
+      "f1": 0.5714,
+      "support": 5
+    },
+    "comedy": {
+      "f1": 0.7027,
+      "support": 39
+    },
+    "crime": {
+      "f1": 0.6667,
+      "support": 28
+    },
+    "documentary": {
+      "f1": 0.0,
+      "support": 3
+    },
+    "drama": {
+      "f1": 0.7347,
+      "support": 56
+    },
+    "family": {
+      "f1": 0.5714,
+      "support": 10
+    },
+    "fantasy": {
+      "f1": 0.9091,
+      "support": 6
+    },
+    "horror": {
+      "f1": 0.7143,
+      "support": 8
+    },
+    "musical": {
+      "f1": 0.3636,
+      "support": 8
+    },
+    "romance": {
+      "f1": 0.3415,
+      "support": 33
+    },
+    "science_fiction": {
+      "f1": 0.8333,
+      "support": 6
+    },
+    "thriller": {
+      "f1": 0.8085,
+      "support": 25
+    },
+    "war": {
+      "f1": 0.625,
+      "support": 11
+    },
+    "western": {
+      "f1": 1.0,
+      "support": 3
+    },
+    "coming_of_age": {
+      "f1": 0.3333,
+      "support": 12
+    },
+    "revenge": {
+      "f1": 0.3077,
+      "support": 8
+    },
+    "family_conflict": {
+      "f1": 0.3,
+      "support": 15
+    },
+    "friendship": {
+      "f1": 0.0,
+      "support": 22
+    },
+    "survival": {
+      "f1": 0.3333,
+      "support": 9
+    },
+    "betrayal": {
+      "f1": 0.2778,
+      "support": 22
+    },
+    "redemption": {
+      "f1": 0.1053,
+      "support": 11
+    },
+    "political_intrigue": {
+      "f1": 0.2667,
+      "support": 12
+    },
+    "forbidden_love": {
+      "f1": 0.16,
+      "support": 13
+    },
+    "good_vs_evil": {
+      "f1": 0.375,
+      "support": 12
+    },
+    "identity": {
+      "f1": 0.25,
+      "support": 9
+    },
+    "loss_and_grief": {
+      "f1": 0.1739,
+      "support": 19
+    },
+    "violence": {
+      "f1": 0.5161,
+      "support": 45
+    },
+    "sexual_content": {
+      "f1": 0.1667,
+      "support": 15
+    },
+    "substance_use": {
+      "f1": 0.0,
+      "support": 10
+    },
+    "frightening_scenes": {
+      "f1": 0.6667,
+      "support": 9
+    }
+  },
+  "n_films": 100,
+  "n_draft_labels": 100,
+  "untrained_tags": [
+    "dark",
+    "light_hearted",
+    "tense",
+    "uplifting",
+    "romantic",
+    "melancholic",
+    "strong_language"
+  ]
+}

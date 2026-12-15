@@ -1,0 +1,186 @@
+{
+  "micro_f1": 0.5109274147888121,
+  "macro_f1": 0.36095313122836375,
+  "n_tags_scored": 33,
+  "per_tag": {
+    "action": {
+      "f1": 0.5741,
+      "support": 241
+    },
+    "adventure": {
+      "f1": 0.4203,
+      "support": 58
+    },
+    "animation": {
+      "f1": 0.7643,
+      "support": 78
+    },
+    "biography": {
+      "f1": 0.3768,
+      "support": 32
+    },
+    "comedy": {
+      "f1": 0.6313,
+      "support": 735
+    },
+    "crime": {
+      "f1": 0.4699,
+      "support": 169
+    },
+    "documentary": {
+      "f1": 0.25,
+      "support": 7
+    },
+    "drama": {
+      "f1": 0.6149,
+      "support": 831
+    },
+    "family": {
+      "f1": 0.2783,
+      "support": 57
+    },
+    "fantasy": {
+      "f1": 0.3086,
+      "support": 45
+    },
+    "horror": {
+      "f1": 0.6928,
+      "support": 162
+    },
+    "musical": {
+      "f1": 0.3699,
+      "support": 68
+    },
+    "romance": {
+      "f1": 0.438,
+      "support": 237
+    },
+    "science_fiction": {
+      "f1": 0.6736,
+      "support": 94
+    },
+    "thriller": {
+      "f1": 0.4163,
+      "support": 251
+    },
+    "war": {
+      "f1": 0.5797,
+      "support": 53
+    },
+    "western": {
+      "f1": 0.8156,
+      "support": 83
+    },
+    "coming_of_age": {
+      "f1": 0.1488,
+      "support": 16
+    },
+    "revenge": {
+      "f1": 0.1176,
+      "support": 8
+    },
+    "family_conflict": {
+      "f1": 0.2368,
+      "support": 30
+    },
+    "friendship": {
+      "f1": 0.1429,
+      "support": 15
+    },
+    "survival": {
+      "f1": 0.1026,
+      "support": 5
+    },
+    "betrayal": {
+      "f1": 0.144,
+      "support": 15
+    },
+    "redemption": {
+      "f1": 0.0,
+      "support": 2
+    },
+    "political_intrigue": {
+      "f1": 0.4286,
+      "support": 25
+    },
+    "forbidden_love": {
+      "f1": 0.1515,
+      "support": 11
+    },
+    "good_vs_evil": {
+      "f1": 0.3175,
+      "support": 14
+    },
+    "identity": {
+      "f1": 0.2083,
+      "support": 11
+    },
+    "loss_and_grief": {
+      "f1": 0.1818,
+      "support": 23
+    },
+    "violence": {
+      "f1": 0.4058,
+      "support": 37
+    },
+    "sexual_content": {
+      "f1": 0.16,
+      "support": 13
+    },
+    "substance_use": {
+      "f1": 0.0909,
+      "support": 10
+    },
+    "frightening_scenes": {
+      "f1": 0.4,
+      "support": 19
+    }
+  },
+  "thresholds": {
+    "action": 0.8,
+    "adventure": 0.9,
+    "animation": 0.95,
+    "biography": 0.9,
+    "comedy": 0.45,
+    "crime": 0.75,
+    "documentary": 0.5,
+    "drama": 0.5,
+    "family": 0.85,
+    "fantasy": 0.75,
+    "horror": 0.95,
+    "musical": 0.85,
+    "romance": 0.8,
+    "science_fiction": 0.95,
+    "thriller": 0.7,
+    "war": 0.95,
+    "western": 0.95,
+    "coming_of_age": 0.55,
+    "revenge": 0.6,
+    "family_conflict": 0.6,
+    "friendship": 0.7,
+    "survival": 0.65,
+    "betrayal": 0.45,
+    "redemption": 0.05,
+    "political_intrigue": 0.75,
+    "forbidden_love": 0.45,
+    "good_vs_evil": 0.7,
+    "identity": 0.7,
+    "loss_and_grief": 0.55,
+    "dark": 0.5,
+    "light_hearted": 0.5,
+    "tense": 0.5,
+    "uplifting": 0.5,
+    "romantic": 0.5,
+    "melancholic": 0.5,
+    "violence": 0.6,
+    "sexual_content": 0.65,
+    "substance_use": 0.65,
+    "strong_language": 0.5,
+    "frightening_scenes": 0.7
+  },
+  "train_minutes": 3.6,
+  "loss_per_epoch": [
+    0.852830001169985,
+    0.6272944566878406
+  ]
+}
