@@ -100,9 +100,11 @@ class VLLM:
         gpu_memory_utilization: float = 0.9,
         chat_template_kwargs: dict | None = None,
         schema: dict | None = None,
+        engine_args: dict | None = None,
         **_,
     ):
         self.model_id = model
+        self.engine_args = engine_args or {}
         self.max_model_len = max_model_len
         self.gpu_memory_utilization = gpu_memory_utilization
         self.template_kwargs = chat_template_kwargs or {}
@@ -127,6 +129,7 @@ class VLLM:
                 self.model_id,
                 max_model_len=self.max_model_len,
                 gpu_memory_utilization=self.gpu_memory_utilization,
+                **self.engine_args,
             )
         t0 = time.perf_counter()
         outs = self._llm.chat(
