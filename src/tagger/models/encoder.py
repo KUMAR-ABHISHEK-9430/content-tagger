@@ -20,7 +20,7 @@ import numpy as np
 from tagger.common.config import load_settings, resolve
 from tagger.common.tags import load_tags
 from tagger.common.tracking import log_run
-from tagger.data.load import load_split
+from tagger.data.load import apply_teacher, load_split
 from tagger.evaluate.metrics import f1_scores
 from tagger.evaluate.predictions import save_predictions
 from tagger.evaluate.thresholds import tune_thresholds
@@ -202,6 +202,19 @@ def train(settings: dict, run: str, max_train: int | None = None) -> dict:
     cfg, tags = run_config(settings, run), load_tags()
     tr, Ytr, Mtr = load_split(settings, "train", tags)
     va, Yva, Mva = load_split(settings, "val", tags)
+    if cfg.get("teacher"):
+        from tagger.llm.distill import distill_path, load_distilled
+
+        teacher = load_distilled(distill_path(settings, cfg["teacher"]))
+        if not teacher:
+            raise SystemExit(f"no labels from teacher {cfg['teacher']}; run tagger.llm.distill")
+        Ytr, Mtr = apply_teacher(tr, Ytr, Mtr, tags, teacher)
+        Yva, Mva = apply_teacher(va, Yva, Mva, tags, teacher)
+        log.info(
+            "teacher labels: %d train, %d val films",
+            tr["film_id"].isin(teacher).sum(),
+            va["film_id"].isin(teacher).sum(),
+        )
     tr, Ytr, Mtr = _subset(tr, Ytr, Mtr, max_train, settings["seed"])
     if max_train:
         va, Yva, Mva = _subset(va, Yva, Mva, max(500, max_train // 4), settings["seed"])
@@ -224,6 +237,7 @@ def train(settings: dict, run: str, max_train: int | None = None) -> dict:
 
     keys = ("checkpoint", "truncation", "max_length", "epochs", "lr", "batch_size", "grad_accum")
     params = {k: cfg[k] for k in keys} | {"n_train": len(tr), "fp16": enc.fp16}
+    params["teacher"] = cfg.get("teacher", "none")
     enc.save(_model_dir(settings, run), {"thresholds": th, "covered": covered, **params})
     path = _write(settings, f"{run}_val.json", scores)
     metrics = {"val": scores, "train_minutes": minutes, "final_loss": history[-1]}

@@ -24,6 +24,30 @@ def tag_matrix(tag_lists, names: list[str]) -> np.ndarray:
     return Y
 
 
+def apply_teacher(
+    df: pd.DataFrame, Y: np.ndarray, M: np.ndarray, tags: TagSet, teacher: dict[str, list[str]]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Overlay teacher labels on silver ones.
+
+    For films the teacher labelled, theme/mood/advisory come from the teacher and become fully
+    known. Genres keep their silver label where one exists, else take the teacher's.
+    """
+    Y, M = Y.copy(), M.copy()
+    groups = np.array([tags.group_of(n) for n in tags.names])
+    col = {n: i for i, n in enumerate(tags.names)}
+    for r, fid in enumerate(df["film_id"]):
+        if fid not in teacher:
+            continue
+        t = np.zeros(len(tags.names), dtype=Y.dtype)
+        t[[col[x] for x in teacher[fid]]] = 1
+        take = groups != "genre"
+        if not M[r, groups == "genre"].any():
+            take = np.ones_like(take)
+        Y[r, take] = t[take]
+        M[r, take] = 1
+    return Y, M
+
+
 def load_split(settings: dict, split: str, tags: TagSet) -> tuple[pd.DataFrame, np.ndarray, ...]:
     """Films, labels and mask. Gold labels are fully known, so their mask is all ones."""
     if split.startswith("gold"):

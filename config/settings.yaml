@@ -45,6 +45,10 @@ encoder:
     distilbert_head: {checkpoint: distilbert-base-uncased, truncation: head}
     distilbert_head_tail: {checkpoint: distilbert-base-uncased, truncation: head_tail}
     deberta_small: {checkpoint: microsoft/deberta-v3-small, truncation: head_tail, batch_size: 4, grad_accum: 4}
+    # trained on labels from the teacher LLM (python -m tagger.llm.distill)
+    distilbert_teacher: {checkpoint: distilbert-base-uncased, truncation: head_tail, teacher: teacher, epochs: 3}
+    deberta_teacher: {checkpoint: microsoft/deberta-v3-small, truncation: head_tail, batch_size: 4, grad_accum: 4, teacher: teacher, epochs: 3}
+    modernbert_teacher: {checkpoint: answerdotai/ModernBERT-base, truncation: head_tail, max_length: 1024, head_tokens: 256, batch_size: 2, grad_accum: 8, lr: 3.0e-5, teacher: teacher, epochs: 3}
 
 llm:
   prompt_version: tagger_v2
