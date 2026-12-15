@@ -1,10 +1,10 @@
-"""Label the gold set in the terminal.
+"""Label or review the gold set in the terminal.
 
-    python scripts/label_gold.py --labeller abhishek
+    python scripts/label_gold.py --labeller abhishek            # label films with no labels yet
+    python scripts/label_gold.py --labeller abhishek --review   # check draft labels one by one
 
-Shows one plot at a time with the tag list. Type the numbers of the tags that apply
-(e.g. "1 5 12"), Enter for none, "s" to skip, "b" to redo the last film, "q" to quit.
-Progress is saved after every film, so you can stop and resume any time.
+Type the numbers of the tags that apply (e.g. "1 5 12"). In review mode Enter keeps the
+draft as it is. "s" skips, "q" quits. Progress is saved after every film.
 """
 
 from __future__ import annotations
@@ -17,17 +17,19 @@ import pandas as pd
 
 from tagger.common.config import load_settings, resolve
 from tagger.common.tags import GROUPS, load_tags
-from tagger.data.gold import append_label, load_labels, parse_selection
+from tagger.data.gold import append_label, count_drafts, load_labels, parse_selection
 
 
-def show_tags(tags) -> list[str]:
+def show_tags(tags, selected: set[str]) -> list[str]:
     order = []
     for group in GROUPS:
         print(f"\n  {group.upper()}")
-        for name in tags.in_group(group):
-            order.append(name)
-            t = next(x for x in tags.tags if x.name == name)
-            print(f"  {len(order):>2}. {name:<20} {t.definition}")
+        for t in tags.tags:
+            if t.group != group:
+                continue
+            order.append(t.name)
+            mark = "*" if t.name in selected else " "
+            print(f" {mark}{len(order):>2}. {t.name:<20} {t.definition}")
     return order
 
 
@@ -35,6 +37,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--labeller", required=True)
     p.add_argument("--split", choices=["gold_dev", "gold_test", "all"], default="all")
+    p.add_argument("--review", action="store_true", help="go through unreviewed drafts")
     args = p.parse_args()
 
     settings = load_settings()
@@ -46,36 +49,45 @@ def main() -> None:
     tags = load_tags()
     width = min(shutil.get_terminal_size().columns, 110)
 
-    done = load_labels(out)
-    todo = cand[~cand["film_id"].isin(done)].reset_index(drop=True)
-    print(f"{len(done)} labelled, {len(todo)} to go")
-    i, last = 0, None
+    labels = load_labels(out)
+    if args.review:
+        todo = cand[
+            cand["film_id"].map(lambda f: f in labels and not labels[f].get("reviewed", True))
+        ]
+    else:
+        todo = cand[~cand["film_id"].isin(labels)]
+    todo = todo.reset_index(drop=True)
+    print(f"{len(todo)} films to go ({count_drafts(labels)} drafts in total)")
+
+    i = 0
     while i < len(todo):
         film = todo.iloc[i]
+        draft = set(labels.get(film["film_id"], {}).get("tags", []))
         print("\n" + "=" * width)
-        print(f"[{len(done) + 1}/{len(cand)}]  {film['title']} ({film['year']})")
+        print(f"[{i + 1}/{len(todo)}]  {film['title']} ({film['year']})")
         print("=" * width)
         print(textwrap.fill(film["plot"], width=width))
-        order = show_tags(tags)
+        order = show_tags(tags, draft)
+        if args.review:
+            print("\n  draft:", ", ".join(sorted(draft)) or "(none)")
         ans = input("\ntags> ").strip().lower()
         if ans == "q":
             break
         if ans == "s":
             i += 1
             continue
-        if ans == "b" and last is not None:
-            i = last
-            continue
-        idx = parse_selection(ans, len(order))
-        if idx is None:
-            print("could not read that, try again")
-            continue
-        picked = [order[j] for j in idx]
+        if args.review and ans == "":
+            picked = sorted(draft)
+        else:
+            idx = parse_selection(ans, len(order))
+            if idx is None:
+                print("could not read that, try again")
+                continue
+            picked = [order[j] for j in idx]
         append_label(out, film["film_id"], picked, args.labeller)
-        done[film["film_id"]] = {"tags": picked}
         print("saved:", ", ".join(picked) or "(none)")
-        last, i = i, i + 1
-    print(f"\n{len(load_labels(out))} films labelled in {out}")
+        i += 1
+    print(f"\n{count_drafts(load_labels(out))} drafts left in {out}")
 
 
 if __name__ == "__main__":

@@ -98,12 +98,15 @@ def load_labels(path: Path) -> dict[str, dict]:
     return out
 
 
-def append_label(path: Path, film_id: str, tags: list[str], labeller: str) -> None:
-    """Append one film's hand labels."""
+def append_label(
+    path: Path, film_id: str, tags: list[str], labeller: str, reviewed: bool = True
+) -> None:
+    """Append one film's labels. ``reviewed=False`` marks a draft nobody has checked yet."""
     rec = {
         "film_id": film_id,
         "tags": sorted(tags),
         "labeller": labeller,
+        "reviewed": reviewed,
         "labelled_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -116,3 +119,8 @@ def gold_frame(candidates: pd.DataFrame, labels: dict[str, dict]) -> pd.DataFram
     df = candidates[candidates["film_id"].isin(labels)].copy()
     df["tags"] = df["film_id"].map(lambda f: labels[f]["tags"])
     return df
+
+
+def count_drafts(labels: dict[str, dict]) -> int:
+    """How many labels are still unreviewed drafts."""
+    return sum(1 for r in labels.values() if not r.get("reviewed", True))

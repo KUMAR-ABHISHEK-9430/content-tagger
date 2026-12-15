@@ -69,3 +69,14 @@ def test_label_store_roundtrip(tmp_path):
     assert labels["f1"]["tags"] == ["comedy", "drama"]
     cand = pd.DataFrame({"film_id": ["f1", "f2", "f3"]})
     assert gold_frame(cand, labels)["film_id"].tolist() == ["f1", "f2"]
+
+
+def test_drafts_until_reviewed(tmp_path):
+    from tagger.data.gold import count_drafts
+
+    p = tmp_path / "labels.jsonl"
+    append_label(p, "f1", ["drama"], "draft", reviewed=False)
+    append_label(p, "f2", ["comedy"], "draft", reviewed=False)
+    assert count_drafts(load_labels(p)) == 2
+    append_label(p, "f1", ["drama"], "me")
+    assert count_drafts(load_labels(p)) == 1

@@ -18,7 +18,7 @@ from sklearn.linear_model import LogisticRegression
 
 from tagger.common.config import load_settings, resolve
 from tagger.common.tags import TagSet, load_tags
-from tagger.data.gold import gold_frame, load_labels
+from tagger.data.gold import count_drafts, gold_frame, load_labels
 from tagger.data.labels import label_matrix
 from tagger.evaluate.metrics import f1_scores
 from tagger.models.embed import Embedder, cached_encode
@@ -103,6 +103,10 @@ def load_split(settings: dict, split: str, tags: TagSet) -> tuple[pd.DataFrame, 
         cand = pd.read_parquet(gold_dir / "gold_candidates.parquet")
         labels = load_labels(gold_dir / "gold_labels.jsonl")
         df = gold_frame(cand[cand["split"] == split], labels).reset_index(drop=True)
+        drafts = count_drafts({f: labels[f] for f in df["film_id"]})
+        if drafts:
+            log.warning("%d of %d %s labels are unreviewed drafts", drafts, len(df), split)
+        df.attrs["n_draft_labels"] = drafts
         if df.empty:
             raise SystemExit(f"no hand labels yet for {split}; run scripts/label_gold.py")
         col = {n: i for i, n in enumerate(tags.names)}
@@ -153,6 +157,7 @@ def score(settings: dict, split: str, embedder=None) -> dict:
     cols = [tags.names.index(n) for n in model.trained_tags]
     scores = f1_scores(Y[:, cols], model.predict(X)[:, cols], model.trained_tags, M[:, cols])
     scores["n_films"] = len(df)
+    scores["n_draft_labels"] = df.attrs.get("n_draft_labels", 0)
     scores["untrained_tags"] = [n for n in tags.names if n not in model.models]
     _write(settings, f"baseline_{split}.json", scores)
     return scores
@@ -178,7 +183,8 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     settings = load_settings()
     res = train(settings) if args.cmd == "train" else score(settings, args.split)
-    print(json.dumps({k: res[k] for k in ("micro_f1", "macro_f1", "n_tags_scored")}, indent=2))
+    keys = ("micro_f1", "macro_f1", "n_tags_scored", "n_draft_labels")
+    print(json.dumps({k: res[k] for k in keys if k in res}, indent=2))
 
 
 if __name__ == "__main__":

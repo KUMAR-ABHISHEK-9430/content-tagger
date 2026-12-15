@@ -85,6 +85,7 @@ def test_baseline_train_and_score(workspace):
         append_label(gold_dir / "gold_labels.jsonl", row["film_id"], list(row["genre_tags"]), "t")
     res = baseline.score(workspace, "gold_dev", embedder=FakeEmbedder())
     assert res["n_films"] == 8
+    assert res["n_draft_labels"] == 0
     assert "dark" in res["untrained_tags"]
     out = resolve(workspace["paths"]["reports"]) / "metrics" / "baseline_gold_dev.json"
     saved = json.loads(out.read_text())
