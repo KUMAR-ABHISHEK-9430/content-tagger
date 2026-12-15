@@ -30,16 +30,15 @@ class Embedder:
     def encode(self, texts: list[str]) -> np.ndarray:
         """Unit-length embeddings, one row per text."""
         if self._model is None:
-            import torch
             from sentence_transformers import SentenceTransformer
 
-            device = self.device
-            if device == "auto":
-                device = "cuda" if torch.cuda.is_available() else "cpu"
+            from tagger.common.device import fp16_ok, pick_device
+
+            device = pick_device(self.device)
             self._model = SentenceTransformer(self.model_name, device=device)
             self._model.max_seq_length = self.max_seq_length
-            if device == "cuda":
-                self._model.half()  # half the VRAM, same vectors for our purpose
+            if fp16_ok(device):
+                self._model.half()
             log.info("embedding on %s, batch size %d", device, self.batch_size)
         return self._model.encode(
             texts,

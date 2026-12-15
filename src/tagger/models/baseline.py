@@ -17,14 +17,15 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
 from tagger.common.config import load_settings, resolve
-from tagger.common.tags import TagSet, load_tags
-from tagger.data.gold import count_drafts, gold_frame, load_labels
-from tagger.data.labels import label_matrix
+from tagger.common.tags import load_tags
+from tagger.common.tracking import log_run
+from tagger.data.load import load_split
 from tagger.evaluate.metrics import f1_scores
+from tagger.evaluate.predictions import save_predictions
+from tagger.evaluate.thresholds import tune_thresholds
 from tagger.models.embed import Embedder, cached_encode
 
 log = logging.getLogger(__name__)
-GRID = np.round(np.arange(0.05, 0.96, 0.05), 2)
 
 
 @dataclass
@@ -69,15 +70,8 @@ class BaselineModel:
         return np.nan_to_num(proba, nan=0.0) >= th
 
     def tune_thresholds(self, proba: np.ndarray, Y: np.ndarray, mask: np.ndarray) -> None:
-        """Pick the F1-best threshold per tag on a validation set (0.5 if no positives)."""
-        for j, name in enumerate(self.tag_names):
-            rows = mask[:, j].astype(bool) & ~np.isnan(proba[:, j])
-            y, p = Y[rows, j].astype(bool), proba[rows, j]
-            if name not in self.models or y.sum() == 0:
-                self.thresholds[name] = 0.5
-                continue
-            f1 = [_f1(y, p >= t) for t in GRID]
-            self.thresholds[name] = float(GRID[int(np.argmax(f1))])
+        """Pick the F1-best threshold per tag on a validation set."""
+        self.thresholds = tune_thresholds(proba, Y, mask, self.tag_names, set(self.models))
 
     def save(self, path: Path) -> None:
         """Write the model with joblib."""
@@ -88,35 +82,6 @@ class BaselineModel:
     def load(path: Path) -> BaselineModel:
         """Read a saved model."""
         return joblib.load(path)
-
-
-def _f1(y: np.ndarray, pred: np.ndarray) -> float:
-    tp = (y & pred).sum()
-    denom = 2 * tp + (~y & pred).sum() + (y & ~pred).sum()
-    return 2 * tp / denom if denom else 0.0
-
-
-def load_split(settings: dict, split: str, tags: TagSet) -> tuple[pd.DataFrame, np.ndarray, ...]:
-    """Films, labels and mask for a data split or a gold split."""
-    if split.startswith("gold"):
-        gold_dir = resolve(settings["paths"]["gold"])
-        cand = pd.read_parquet(gold_dir / "gold_candidates.parquet")
-        labels = load_labels(gold_dir / "gold_labels.jsonl")
-        df = gold_frame(cand[cand["split"] == split], labels).reset_index(drop=True)
-        drafts = count_drafts({f: labels[f] for f in df["film_id"]})
-        if drafts:
-            log.warning("%d of %d %s labels are unreviewed drafts", drafts, len(df), split)
-        df.attrs["n_draft_labels"] = drafts
-        if df.empty:
-            raise SystemExit(f"no hand labels yet for {split}; run scripts/label_gold.py")
-        col = {n: i for i, n in enumerate(tags.names)}
-        Y = np.zeros((len(df), len(col)), dtype=np.int8)
-        for r, ts in enumerate(df["tags"]):
-            Y[r, [col[t] for t in ts]] = 1
-        return df, Y, np.ones_like(Y)
-    df = pd.read_parquet(resolve(settings["paths"]["processed"]) / f"{split}.parquet")
-    Y, mask = label_matrix(df, tags)
-    return df, Y, mask
 
 
 def _embedder(cfg: dict) -> Embedder:
@@ -145,7 +110,9 @@ def train(settings: dict, embedder=None) -> dict:
     cols = [tags.names.index(n) for n in model.trained_tags]
     scores = f1_scores(Yva[:, cols], model.predict(Xva)[:, cols], model.trained_tags, Mva[:, cols])
     scores["thresholds"] = model.thresholds
-    _write(settings, "baseline_val.json", scores)
+    path = _write(settings, "baseline_val.json", scores)
+    params = {"embedding_model": cfg["embedding_model"], "C": cfg["C"], "n_train": len(tr)}
+    log_run(settings, "baseline-train", params, {"val": scores}, [path], {"model": "baseline"})
     return scores
 
 
@@ -157,18 +124,24 @@ def score(settings: dict, split: str, embedder=None) -> dict:
     df, Y, M = load_split(settings, split, tags)
     X = _embed(settings, df, embedder)
     cols = [tags.names.index(n) for n in model.trained_tags]
-    scores = f1_scores(Y[:, cols], model.predict(X)[:, cols], model.trained_tags, M[:, cols])
+    pred, proba = model.predict(X), model.predict_proba(X)
+    scores = f1_scores(Y[:, cols], pred[:, cols], model.trained_tags, M[:, cols])
     scores["n_films"] = len(df)
     scores["n_draft_labels"] = df.attrs.get("n_draft_labels", 0)
     scores["untrained_tags"] = [n for n in tags.names if n not in model.models]
-    _write(settings, f"baseline_{split}.json", scores)
+    path = _write(settings, f"baseline_{split}.json", scores)
+    ids = df["film_id"].tolist()
+    save_predictions(settings, "baseline", split, ids, pred, tags.names, model.trained_tags, proba)
+    params = {"embedding_model": cfg["embedding_model"], "split": split}
+    log_run(settings, f"baseline-{split}", params, {split: scores}, [path], {"model": "baseline"})
     return scores
 
 
-def _write(settings: dict, name: str, obj: dict) -> None:
+def _write(settings: dict, name: str, obj: dict) -> Path:
     out = resolve(settings["paths"]["reports"]) / "metrics"
     out.mkdir(parents=True, exist_ok=True)
     (out / name).write_text(json.dumps(obj, indent=2), encoding="utf-8")
+    return out / name
 
 
 def main(argv: list[str] | None = None) -> None:

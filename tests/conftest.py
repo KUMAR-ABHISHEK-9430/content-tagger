@@ -87,5 +87,6 @@ def workspace(tmp_path, wiki_df, tmdb_df):
         "TAGGER__GOLD__SIZE": "20",
         "TAGGER__GOLD__DEV_SIZE": "8",
         "TAGGER__GOLD__MIN_PER_TAG": "2",
+        "TAGGER__TRACKING__ENABLED": "false",
     }
     return load_settings(environ=env)

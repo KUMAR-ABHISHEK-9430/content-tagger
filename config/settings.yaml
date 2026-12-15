@@ -25,10 +25,15 @@ gold:
 
 baseline:
   embedding_model: BAAI/bge-small-en-v1.5
-  batch_size: 64
+  batch_size: 512
   max_seq_length: 512
   device: auto  # cuda if torch sees a GPU, else cpu
   C: 1.0
+
+tracking:
+  enabled: true
+  uri: sqlite:///mlflow.db
+  experiment: content-tagger
 
 aws:
   region: ap-south-1
