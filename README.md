@@ -7,8 +7,8 @@ LLM on Amazon Bedrock, which gets similar titles from a FAISS index as examples.
 scored on a hand-labelled gold set. The service runs as a real-time API and as a nightly batch,
 both on AWS and both built with Terraform.
 
-> Status: week 8 of 12. Baseline, fine-tuned encoders and a local LLM tagger can all be scored
-> on `gold_dev`. Results go here once they come from a real run.
+> Status: week 9 of 12. Encoders trained on teacher-LLM labels, a FAISS index of tagged films
+> and a cascade sweep on `gold_dev`. Serving on AWS comes in week 10.
 
 ## Tags
 
@@ -74,6 +74,34 @@ refuses runs over 50 films without `--allow-over-50`.
 MLflow runs locally against a SQLite file. SageMaker's managed MLflow bills per hour while the
 server is up, so it isn't used.
 
+Retrieval and the cascade:
+
+```bash
+uv pip install -e ".[retrieval,plots]"
+
+python -m tagger.retrieval.index build                               # FAISS over teacher-labelled films
+python -m tagger.llm.run --backend teacher --split gold_dev --examples 5
+python -m tagger.cascade sweep --first modernbert_teacher --llm llm_teacher
+```
+
+The sweep replays saved predictions for every routing setting and writes
+`reports/figures/cost_vs_f1.png`. Costs use Bedrock list prices from `cascade:` in the settings.
+
+## Results so far (`gold_dev`, 100 films)
+
+| model | macro F1 | micro F1 | est. $ per 1k titles |
+| --- | --- | --- | --- |
+| baseline (bge-small + logistic regression) | 0.418 | 0.478 | 0 |
+| ModernBERT trained on teacher labels | 0.538 | 0.542 | 0 |
+| teacher LLM (Qwen3-30B-A3B) | 0.568 | 0.596 | 0.33 |
+| teacher LLM + 5 retrieved examples | 0.527 | 0.575 | 0.35 |
+| cascade, 22% of films to the LLM | 0.565 | 0.573 | 0.07 |
+| cascade, LLM decides uncertain tags only (76%) | 0.577 | 0.584 | 0.25 |
+
+Retrieved examples made the LLM worse: they carry the teacher's own tags, so they add no new
+information and the model copies tags from loosely similar films. 100 films is a small set;
+differences under about 0.02 are noise. Final numbers come from `gold_test` in week 12.
+
 Settings live in [`config/settings.yaml`](config/settings.yaml). Any key can be overridden with an
 environment variable, e.g. `TAGGER__DATA__MIN_PLOT_WORDS=80`.
 
@@ -87,7 +115,7 @@ pytest
 ## Layout
 
 ```
-src/tagger/      package: data, models, llm, evaluate, common (more to come)
+src/tagger/      package: data, models, retrieval, llm, cascade, evaluate, common
 config/          tags.yaml, genre_map.yaml, keyword_map.yaml, settings.yaml
 prompts/         versioned LLM prompts
 scripts/         label_gold.py, bedrock_check.py
