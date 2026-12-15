@@ -28,6 +28,13 @@ phrases:
   children's: [family]
   kids: [family]
   space opera: [science_fiction]
+  world war i: [war]
+  world war ii: [war]
+  kung fu: [action]
+  rom com: [romance, comedy]
+  slice of life: [drama]
+  bio pic: [biography]
+  costume drama: [drama]
 tokens:
   action: [action]
   adventure: [adventure]
@@ -70,6 +77,11 @@ tokens:
   romantic: [romance]
   love: [romance]
   scifi: [science_fiction]
+  tokusatsu: [action, science_fiction]
+  kaiju: [science_fiction]
+  dramedy: [comedy, drama]
+  mockumentary: [comedy]
+  disaster: [thriller]
   thriller: [thriller]
   suspense: [thriller]
   mystery: [thriller]
@@ -79,4 +91,5 @@ tokens:
   western: [western]
   westerns: [western]
 ignore: [unknown, film, films, movie, short, silent, serial, independent, sports, sport,
-  historical, history, period, epic, political, social, masala, teen, erotic]
+  historical, history, period, epic, political, social, masala, teen, erotic, costume, literary,
+  adult, propaganda, of, the]

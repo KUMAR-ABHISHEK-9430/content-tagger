@@ -20,6 +20,13 @@ def mapper():
         ("action/adventure", ["action", "adventure"]),
         ("war drama", ["drama", "war"]),
         ("comedy and horror", ["comedy", "horror"]),
+        ("science-fiction film", ["science_fiction"]),
+        ("world war ii drama", ["drama", "war"]),
+        ("kung fu", ["action"]),
+        ("rom-com", ["comedy", "romance"]),
+        ("tokusatsu kaiju", ["action", "science_fiction"]),
+        ("romantic comedy drama", ["comedy", "drama", "romance"]),
+        ("children's", ["family"]),
         ("unknown", []),
         ("", []),
         (None, []),
@@ -30,8 +37,8 @@ def test_genre_mapping(mapper, raw, expected):
 
 
 def test_unmapped_words_are_counted(mapper):
-    mapper.map("kaiju comedy")
-    assert mapper.unmapped["kaiju"] == 1
+    mapper.map("zorbaflux comedy")
+    assert mapper.unmapped["zorbaflux"] == 1
     assert "comedy" not in mapper.unmapped
 
 
