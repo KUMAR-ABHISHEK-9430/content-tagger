@@ -35,6 +35,15 @@ phrases:
   slice of life: [drama]
   bio pic: [biography]
   costume drama: [drama]
+  road movie: [adventure]
+  science fantasy: [science_fiction, fantasy]
+  live action: []
+  short subject: []
+  feature film: []
+  based on: []
+  produced by: []
+  national board of review: []
+  national board: []
 tokens:
   action: [action]
   adventure: [adventure]
@@ -82,6 +91,14 @@ tokens:
   dramedy: [comedy, drama]
   mockumentary: [comedy]
   disaster: [thriller]
+  wuxia: [action, fantasy]
+  superheroes: [action, fantasy]
+  screwball: [comedy]
+  samurai: [action]
+  docudrama: [drama]
+  magical: [fantasy]
+  biker: [action]
+  shakespearean: [drama]
   thriller: [thriller]
   suspense: [thriller]
   mystery: [thriller]
@@ -92,4 +109,5 @@ tokens:
   westerns: [western]
 ignore: [unknown, film, films, movie, short, silent, serial, independent, sports, sport,
   historical, history, period, epic, political, social, masala, teen, erotic, costume, literary,
-  adult, propaganda, of, the]
+  adult, propaganda, of, the, "on", by, subject, feature, youth, devotional, religious, anthology,
+  exploitation, biblical, girl, african, sex]
