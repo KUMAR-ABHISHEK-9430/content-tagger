@@ -72,6 +72,14 @@ def run(settings: dict) -> dict:
     pd.DataFrame(mapper.unmapped.most_common(), columns=["word", "count"]).to_csv(
         reports / "unmapped_genres.csv", index=False
     )
+    kw = tmdb.loc[matches["tmdb_idx"], "tmdb_keywords"].explode().dropna().value_counts()
+    pd.DataFrame(
+        {
+            "keyword": kw.index,
+            "count": kw.values,
+            "mapped_to": [keyword_map.get(k, []) for k in kw.index],
+        }
+    ).to_csv(reports / "tmdb_keywords.csv", index=False)
     summary = {
         "rows": counts,
         "genre_mapped_share": round(float(films["has_genre"].mean()), 4),
