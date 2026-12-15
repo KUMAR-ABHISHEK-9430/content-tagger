@@ -65,3 +65,15 @@ def test_bedrock_guard():
 
     with pytest.raises(SystemExit):
         llm_run.main(["--backend", "gptoss20b", "--split", "gold_dev"])
+
+
+def test_llm_run_builds_its_own_backend(workspace, monkeypatch):
+    workspace["llm"]["backends"]["fake"] = {"kind": "local", "model": "fake-1"}
+    prepare.run(workspace)
+    gold_dir = resolve(workspace["paths"]["gold"])
+    cand = pd.read_parquet(gold_dir / "gold_candidates.parquet")
+    for _, row in cand[cand["split"] == "gold_dev"].iterrows():
+        append_label(gold_dir / "gold_labels.jsonl", row["film_id"], ["drama"], "t")
+    monkeypatch.setattr(llm_run, "make_backend", lambda *a, **k: EchoBackend())
+    res = llm_run.run(workspace, "fake", "gold_dev")
+    assert res["model_id"] == "fake-1" and res["micro_f1"] == 1.0

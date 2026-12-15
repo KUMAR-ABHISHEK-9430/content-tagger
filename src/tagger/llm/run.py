@@ -79,7 +79,7 @@ def run(settings: dict, name: str, split: str, limit: int | None = None, backend
         "input_tokens": int(sum(r.input_tokens for r in results)),
         "output_tokens": int(sum(r.output_tokens for r in results)),
         "cost_usd": round(sum(r.cost_usd for r in results), 4),
-        "model_id": backend.model_id,
+        "model_id": tagger.backend.model_id,
         "prompt_version": tagger.prompt_version,
     }
     scores.update(stats)
