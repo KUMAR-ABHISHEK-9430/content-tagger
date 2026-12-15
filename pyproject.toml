@@ -27,6 +27,8 @@ track = ["mlflow>=3.0"]
 teacher = ["vllm>=0.11"]
 retrieval = ["faiss-cpu>=1.8"]
 plots = ["matplotlib>=3.8"]
+serve = ["onnxruntime>=1.20", "tokenizers>=0.20"]
+export = ["onnx>=1.16", "onnxruntime>=1.20"]
 aws = ["boto3>=1.35"]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
 
