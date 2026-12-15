@@ -1,0 +1,203 @@
+{
+  "split": "gold_dev",
+  "first_stage": "modernbert_teacher",
+  "llm": "llm_teacher_rag",
+  "chosen": {
+    "mode": "tags",
+    "low": 0.45,
+    "high": 0.8,
+    "min_uncertain": 5.0,
+    "routed_share": 0.76,
+    "macro_f1": 0.5705,
+    "micro_f1": 0.5866,
+    "cost_per_1k_usd": 0.2627
+  },
+  "first_stage_only": {
+    "mode": "first_only",
+    "low": null,
+    "high": null,
+    "min_uncertain": null,
+    "routed_share": 0.0,
+    "macro_f1": 0.5379,
+    "micro_f1": 0.5423,
+    "cost_per_1k_usd": 0.0
+  },
+  "llm_only": {
+    "mode": "llm_only",
+    "low": 0.0,
+    "high": 1.0,
+    "min_uncertain": 0.0,
+    "routed_share": 1.0,
+    "macro_f1": 0.5266,
+    "micro_f1": 0.5753,
+    "cost_per_1k_usd": 0.3457
+  },
+  "frontier": [
+    {
+      "mode": "film",
+      "low": 0.4,
+      "high": 0.5,
+      "min_uncertain": 5.0,
+      "routed_share": 0.0,
+      "macro_f1": 0.5379,
+      "micro_f1": 0.5423,
+      "cost_per_1k_usd": 0.0
+    },
+    {
+      "mode": "film",
+      "low": 0.45,
+      "high": 0.5,
+      "min_uncertain": 3.0,
+      "routed_share": 0.05,
+      "macro_f1": 0.5413,
+      "micro_f1": 0.5478,
+      "cost_per_1k_usd": 0.0173
+    },
+    {
+      "mode": "tags",
+      "low": 0.4,
+      "high": 0.55,
+      "min_uncertain": 5.0,
+      "routed_share": 0.09,
+      "macro_f1": 0.5428,
+      "micro_f1": 0.5443,
+      "cost_per_1k_usd": 0.0311
+    },
+    {
+      "mode": "film",
+      "low": 0.45,
+      "high": 0.5,
+      "min_uncertain": 2.0,
+      "routed_share": 0.2,
+      "macro_f1": 0.5504,
+      "micro_f1": 0.5632,
+      "cost_per_1k_usd": 0.0691
+    },
+    {
+      "mode": "film",
+      "low": 0.45,
+      "high": 0.65,
+      "min_uncertain": 5.0,
+      "routed_share": 0.22,
+      "macro_f1": 0.553,
+      "micro_f1": 0.5675,
+      "cost_per_1k_usd": 0.076
+    },
+    {
+      "mode": "tags",
+      "low": 0.45,
+      "high": 0.7,
+      "min_uncertain": 5.0,
+      "routed_share": 0.33,
+      "macro_f1": 0.5545,
+      "micro_f1": 0.5658,
+      "cost_per_1k_usd": 0.1141
+    },
+    {
+      "mode": "tags",
+      "low": 0.35,
+      "high": 0.6,
+      "min_uncertain": 5.0,
+      "routed_share": 0.36,
+      "macro_f1": 0.5554,
+      "micro_f1": 0.563,
+      "cost_per_1k_usd": 0.1244
+    },
+    {
+      "mode": "tags",
+      "low": 0.4,
+      "high": 0.65,
+      "min_uncertain": 5.0,
+      "routed_share": 0.37,
+      "macro_f1": 0.5555,
+      "micro_f1": 0.5664,
+      "cost_per_1k_usd": 0.1279
+    },
+    {
+      "mode": "tags",
+      "low": 0.4,
+      "high": 0.7,
+      "min_uncertain": 5.0,
+      "routed_share": 0.52,
+      "macro_f1": 0.5625,
+      "micro_f1": 0.5784,
+      "cost_per_1k_usd": 0.1797
+    },
+    {
+      "mode": "tags",
+      "low": 0.45,
+      "high": 0.75,
+      "min_uncertain": 5.0,
+      "routed_share": 0.55,
+      "macro_f1": 0.5645,
+      "micro_f1": 0.5804,
+      "cost_per_1k_usd": 0.1901
+    },
+    {
+      "mode": "tags",
+      "low": 0.3,
+      "high": 0.65,
+      "min_uncertain": 5.0,
+      "routed_share": 0.66,
+      "macro_f1": 0.5647,
+      "micro_f1": 0.5779,
+      "cost_per_1k_usd": 0.2281
+    },
+    {
+      "mode": "tags",
+      "low": 0.4,
+      "high": 0.75,
+      "min_uncertain": 5.0,
+      "routed_share": 0.74,
+      "macro_f1": 0.5675,
+      "micro_f1": 0.5898,
+      "cost_per_1k_usd": 0.2558
+    },
+    {
+      "mode": "tags",
+      "low": 0.45,
+      "high": 0.8,
+      "min_uncertain": 5.0,
+      "routed_share": 0.76,
+      "macro_f1": 0.5705,
+      "micro_f1": 0.5866,
+      "cost_per_1k_usd": 0.2627
+    },
+    {
+      "mode": "tags",
+      "low": 0.4,
+      "high": 0.8,
+      "min_uncertain": 5.0,
+      "routed_share": 0.89,
+      "macro_f1": 0.5726,
+      "micro_f1": 0.5953,
+      "cost_per_1k_usd": 0.3076
+    },
+    {
+      "mode": "tags",
+      "low": 0.45,
+      "high": 0.85,
+      "min_uncertain": 5.0,
+      "routed_share": 0.9,
+      "macro_f1": 0.5739,
+      "micro_f1": 0.593,
+      "cost_per_1k_usd": 0.3111
+    },
+    {
+      "mode": "tags",
+      "low": 0.05,
+      "high": 0.85,
+      "min_uncertain": 1.0,
+      "routed_share": 1.0,
+      "macro_f1": 0.5802,
+      "micro_f1": 0.5981,
+      "cost_per_1k_usd": 0.3457
+    }
+  ],
+  "rule": "cheapest band within 0.01 macro F1 of the best",
+  "prices_per_1k": {
+    "price_in_per_1k": 0.0001545,
+    "price_out_per_1k": 0.000618
+  },
+  "price_source": "Bedrock on-demand list price for Qwen3 32B, Dec 2026"
+}
