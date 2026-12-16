@@ -1,5 +1,7 @@
 # SageMaker serverless image for the API comparison. Build from the repo root:
-#   docker build --platform linux/amd64 --provenance=false -f docker/sagemaker.Dockerfile -t content-tagger-sm .
+#   docker buildx build --platform linux/amd64 --provenance=false \
+#     --output type=image,name=<repo>:latest,push=true,oci-mediatypes=false -f docker/sagemaker.Dockerfile .
+# SageMaker rejects OCI manifests, hence oci-mediatypes=false (Lambda accepts both).
 FROM python:3.12-slim
 
 COPY docker/api-requirements.txt /tmp/req.txt

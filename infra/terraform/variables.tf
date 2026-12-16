@@ -45,7 +45,7 @@ variable "enable_serverless" {
 }
 
 variable "serverless_memory_mb" {
-  description = "1024-6144 in 1 GB steps"
+  description = "1024-6144 in 1 GB steps; new accounts are capped at 3072 until a quota increase"
   type        = number
-  default     = 6144
+  default     = 3072
 }
