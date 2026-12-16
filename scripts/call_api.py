@@ -24,9 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 def call(url: str, body: dict, region: str, session=None) -> tuple[dict, float]:
     """POST /tag; returns the reply and the round trip in ms.
 
-    `aws login` credentials last ~15 minutes and are rotated near expiry, so a request
-    signed just before a rotation can come back 403 "security token ... invalid". That
-    case is retried once with credentials fetched again; only the successful call is timed.
+    Retries once on a 403 from a login token that rotated mid-call.
     """
     import boto3
     from botocore.auth import SigV4Auth
