@@ -4,13 +4,13 @@
   "llm": "llm_teacher",
   "chosen": {
     "mode": "tags",
-    "low": 0.45,
+    "low": 0.25,
     "high": 0.85,
     "min_uncertain": 5.0,
-    "routed_share": 0.9,
-    "macro_f1": 0.5852,
-    "micro_f1": 0.5917,
-    "cost_per_1k_usd": 0.2986
+    "routed_share": 0.98,
+    "macro_f1": 0.6014,
+    "micro_f1": 0.6138,
+    "cost_per_1k_usd": 0.3251
   },
   "first_stage_only": {
     "mode": "first_only",
@@ -18,8 +18,8 @@
     "high": null,
     "min_uncertain": null,
     "routed_share": 0.0,
-    "macro_f1": 0.5379,
-    "micro_f1": 0.5423,
+    "macro_f1": 0.5586,
+    "micro_f1": 0.5635,
     "cost_per_1k_usd": 0.0
   },
   "llm_only": {
@@ -35,12 +35,12 @@
   "frontier": [
     {
       "mode": "film",
-      "low": 0.4,
+      "low": 0.45,
       "high": 0.5,
       "min_uncertain": 5.0,
       "routed_share": 0.0,
-      "macro_f1": 0.5379,
-      "micro_f1": 0.5423,
+      "macro_f1": 0.5586,
+      "micro_f1": 0.5635,
       "cost_per_1k_usd": 0.0
     },
     {
@@ -48,129 +48,199 @@
       "low": 0.45,
       "high": 0.5,
       "min_uncertain": 3.0,
-      "routed_share": 0.05,
-      "macro_f1": 0.5396,
-      "micro_f1": 0.5448,
-      "cost_per_1k_usd": 0.0166
+      "routed_share": 0.04,
+      "macro_f1": 0.5633,
+      "micro_f1": 0.5678,
+      "cost_per_1k_usd": 0.0133
     },
     {
-      "mode": "film",
+      "mode": "tags",
       "low": 0.45,
       "high": 0.6,
       "min_uncertain": 5.0,
       "routed_share": 0.07,
-      "macro_f1": 0.5438,
-      "micro_f1": 0.5503,
+      "macro_f1": 0.5636,
+      "micro_f1": 0.567,
       "cost_per_1k_usd": 0.0232
     },
     {
+      "mode": "tags",
+      "low": 0.4,
+      "high": 0.6,
+      "min_uncertain": 5.0,
+      "routed_share": 0.14,
+      "macro_f1": 0.5646,
+      "micro_f1": 0.5699,
+      "cost_per_1k_usd": 0.0464
+    },
+    {
       "mode": "film",
       "low": 0.45,
+      "high": 0.55,
+      "min_uncertain": 3.0,
+      "routed_share": 0.17,
+      "macro_f1": 0.5748,
+      "micro_f1": 0.578,
+      "cost_per_1k_usd": 0.0564
+    },
+    {
+      "mode": "film",
+      "low": 0.25,
       "high": 0.5,
-      "min_uncertain": 2.0,
-      "routed_share": 0.2,
-      "macro_f1": 0.5477,
-      "micro_f1": 0.5606,
-      "cost_per_1k_usd": 0.0664
+      "min_uncertain": 5.0,
+      "routed_share": 0.43,
+      "macro_f1": 0.5767,
+      "micro_f1": 0.5913,
+      "cost_per_1k_usd": 0.1427
     },
     {
       "mode": "tags",
       "low": 0.4,
-      "high": 0.6,
+      "high": 0.7,
       "min_uncertain": 5.0,
-      "routed_share": 0.21,
-      "macro_f1": 0.5518,
-      "micro_f1": 0.553,
-      "cost_per_1k_usd": 0.0697
+      "routed_share": 0.47,
+      "macro_f1": 0.5779,
+      "micro_f1": 0.5876,
+      "cost_per_1k_usd": 0.1559
     },
     {
-      "mode": "film",
+      "mode": "tags",
       "low": 0.45,
-      "high": 0.65,
-      "min_uncertain": 5.0,
-      "routed_share": 0.22,
-      "macro_f1": 0.5649,
-      "micro_f1": 0.5728,
-      "cost_per_1k_usd": 0.073
-    },
-    {
-      "mode": "tags",
-      "low": 0.3,
-      "high": 0.6,
-      "min_uncertain": 5.0,
-      "routed_share": 0.55,
-      "macro_f1": 0.5668,
-      "micro_f1": 0.5739,
-      "cost_per_1k_usd": 0.1825
-    },
-    {
-      "mode": "tags",
-      "low": 0.3,
-      "high": 0.65,
-      "min_uncertain": 5.0,
-      "routed_share": 0.66,
-      "macro_f1": 0.5677,
-      "micro_f1": 0.5816,
-      "cost_per_1k_usd": 0.219
-    },
-    {
-      "mode": "tags",
-      "low": 0.4,
       "high": 0.75,
       "min_uncertain": 5.0,
-      "routed_share": 0.74,
-      "macro_f1": 0.5691,
-      "micro_f1": 0.5877,
-      "cost_per_1k_usd": 0.2455
+      "routed_share": 0.52,
+      "macro_f1": 0.5807,
+      "micro_f1": 0.5882,
+      "cost_per_1k_usd": 0.1725
     },
     {
       "mode": "tags",
-      "low": 0.45,
-      "high": 0.8,
+      "low": 0.35,
+      "high": 0.7,
       "min_uncertain": 5.0,
-      "routed_share": 0.76,
-      "macro_f1": 0.5773,
-      "micro_f1": 0.5844,
-      "cost_per_1k_usd": 0.2522
+      "routed_share": 0.6,
+      "macro_f1": 0.584,
+      "micro_f1": 0.5919,
+      "cost_per_1k_usd": 0.1991
+    },
+    {
+      "mode": "tags",
+      "low": 0.35,
+      "high": 0.75,
+      "min_uncertain": 5.0,
+      "routed_share": 0.71,
+      "macro_f1": 0.5854,
+      "micro_f1": 0.5975,
+      "cost_per_1k_usd": 0.2356
+    },
+    {
+      "mode": "tags",
+      "low": 0.3,
+      "high": 0.75,
+      "min_uncertain": 5.0,
+      "routed_share": 0.81,
+      "macro_f1": 0.5871,
+      "micro_f1": 0.5973,
+      "cost_per_1k_usd": 0.2687
     },
     {
       "mode": "tags",
       "low": 0.4,
       "high": 0.8,
       "min_uncertain": 5.0,
-      "routed_share": 0.89,
-      "macro_f1": 0.5814,
-      "micro_f1": 0.5969,
-      "cost_per_1k_usd": 0.2953
+      "routed_share": 0.83,
+      "macro_f1": 0.5882,
+      "micro_f1": 0.6013,
+      "cost_per_1k_usd": 0.2754
     },
     {
       "mode": "tags",
       "low": 0.45,
       "high": 0.85,
       "min_uncertain": 5.0,
-      "routed_share": 0.9,
-      "macro_f1": 0.5852,
-      "micro_f1": 0.5917,
-      "cost_per_1k_usd": 0.2986
+      "routed_share": 0.84,
+      "macro_f1": 0.5907,
+      "micro_f1": 0.6003,
+      "cost_per_1k_usd": 0.2787
+    },
+    {
+      "mode": "tags",
+      "low": 0.25,
+      "high": 0.75,
+      "min_uncertain": 5.0,
+      "routed_share": 0.88,
+      "macro_f1": 0.5919,
+      "micro_f1": 0.6022,
+      "cost_per_1k_usd": 0.292
+    },
+    {
+      "mode": "tags",
+      "low": 0.2,
+      "high": 0.75,
+      "min_uncertain": 5.0,
+      "routed_share": 0.93,
+      "macro_f1": 0.5935,
+      "micro_f1": 0.604,
+      "cost_per_1k_usd": 0.3086
+    },
+    {
+      "mode": "tags",
+      "low": 0.35,
+      "high": 0.85,
+      "min_uncertain": 5.0,
+      "routed_share": 0.94,
+      "macro_f1": 0.594,
+      "micro_f1": 0.6085,
+      "cost_per_1k_usd": 0.3119
+    },
+    {
+      "mode": "tags",
+      "low": 0.3,
+      "high": 0.8,
+      "min_uncertain": 5.0,
+      "routed_share": 0.95,
+      "macro_f1": 0.595,
+      "micro_f1": 0.6059,
+      "cost_per_1k_usd": 0.3152
     },
     {
       "mode": "tags",
       "low": 0.3,
       "high": 0.85,
-      "min_uncertain": 3.0,
-      "routed_share": 0.99,
-      "macro_f1": 0.5871,
-      "micro_f1": 0.6042,
-      "cost_per_1k_usd": 0.3285
+      "min_uncertain": 5.0,
+      "routed_share": 0.96,
+      "macro_f1": 0.5971,
+      "micro_f1": 0.6095,
+      "cost_per_1k_usd": 0.3185
     },
     {
       "mode": "tags",
-      "low": 0.05,
+      "low": 0.25,
+      "high": 0.8,
+      "min_uncertain": 5.0,
+      "routed_share": 0.97,
+      "macro_f1": 0.5984,
+      "micro_f1": 0.609,
+      "cost_per_1k_usd": 0.3218
+    },
+    {
+      "mode": "tags",
+      "low": 0.25,
+      "high": 0.85,
+      "min_uncertain": 5.0,
+      "routed_share": 0.98,
+      "macro_f1": 0.6014,
+      "micro_f1": 0.6138,
+      "cost_per_1k_usd": 0.3251
+    },
+    {
+      "mode": "tags",
+      "low": 0.1,
       "high": 0.85,
       "min_uncertain": 1.0,
       "routed_share": 1.0,
-      "macro_f1": 0.5931,
-      "micro_f1": 0.6119,
+      "macro_f1": 0.6111,
+      "micro_f1": 0.6208,
       "cost_per_1k_usd": 0.3318
     }
   ],
