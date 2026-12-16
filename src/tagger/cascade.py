@@ -71,9 +71,9 @@ def _load(settings: dict, name: str, split: str, names: list[str]):
     return preds.index, tags, proba, meta
 
 
-def sweep(settings: dict, first: str, llm: str, split: str = "gold_dev") -> pd.DataFrame:
-    """macro/micro F1, share routed and cost per 1,000 titles for every band."""
-    cfg, tags = settings["cascade"], load_tags()
+def _prepare(settings: dict, first: str, llm: str, split: str) -> dict:
+    """Both models' predictions lined up with the split's labels."""
+    tags = load_tags()
     names = tags.names
     df, Y, M = load_split(settings, split, tags)
     ids_f, tags_f, proba, meta_f = _load(settings, first, split, names)
@@ -81,44 +81,81 @@ def sweep(settings: dict, first: str, llm: str, split: str = "gold_dev") -> pd.D
     order = df["film_id"]
     f_pos = pd.Series(range(len(ids_f)), index=ids_f)[order].to_numpy()
     l_pos = pd.Series(range(len(ids_l)), index=ids_l)[order].to_numpy()
-    tags_f, proba, tags_l = tags_f[f_pos], proba[f_pos], tags_l[l_pos]
-    # score on the tags the first stage covers, as the cascade can only route those
-    cols = [names.index(t) for t in meta_f.get("covered", names)]
-
     n = max(meta_l.get("n_films", len(ids_l)), 1)
-    tok_in = meta_l.get("input_tokens", 0) / n
-    tok_out = meta_l.get("output_tokens", 0) / n
+    return {
+        "names": names,
+        "Y": Y,
+        "M": M,
+        "first": tags_f[f_pos],
+        "proba": proba[f_pos],
+        "llm": tags_l[l_pos],
+        # score on the tags the first stage covers, as the cascade can only route those
+        "cols": [names.index(t) for t in meta_f.get("covered", names)],
+        "tok_in": meta_l.get("input_tokens", 0) / n,
+        "tok_out": meta_l.get("output_tokens", 0) / n,
+    }
 
-    rows = []
+
+def _row(d: dict, prices: dict, lo, hi, m, mode: str) -> dict:
+    """Scores for one routing setting."""
+    n_films = len(d["Y"])
+    if mode == "first_only":
+        routed, cells = np.zeros(n_films, bool), None
+    elif mode == "llm_only":
+        routed, cells = np.ones(n_films, bool), None
+    else:
+        cells = uncertain(d["proba"], lo, hi)
+        routed = cells.sum(axis=1) >= m
+        cells = cells if mode == "tags" else None
+    pred = combine(d["first"], d["llm"], routed, cells)
+    cols = d["cols"]
+    s = f1_scores(d["Y"][:, cols], pred[:, cols], [d["names"][j] for j in cols], d["M"][:, cols])
+    share = float(routed.mean())
+    return {
+        "mode": mode,
+        "low": lo,
+        "high": hi,
+        "min_uncertain": m,
+        "routed_share": round(share, 3),
+        "macro_f1": round(s["macro_f1"], 4),
+        "micro_f1": round(s["micro_f1"], 4),
+        "cost_per_1k_usd": round(cost_per_1k(share, d["tok_in"], d["tok_out"], prices), 4),
+    }
+
+
+def sweep(settings: dict, first: str, llm: str, split: str = "gold_dev") -> pd.DataFrame:
+    """macro/micro F1, share routed and cost per 1,000 titles for every band."""
+    d = _prepare(settings, first, llm, split)
     grid = [
         (lo, hi, m, mode) for lo in LOWS for hi in HIGHS for m in MIN_UNCERTAIN for mode in MODES
     ]
     grid += [(None, None, None, "first_only"), (0.0, 1.0, 0, "llm_only")]
-    for lo, hi, m, mode in grid:
-        if mode == "first_only":
-            routed, cells = np.zeros(len(df), bool), None
-        elif mode == "llm_only":
-            routed, cells = np.ones(len(df), bool), None
-        else:
-            cells = uncertain(proba, lo, hi)
-            routed = cells.sum(axis=1) >= m
-            cells = cells if mode == "tags" else None
-        pred = combine(tags_f, tags_l, routed, cells)
-        s = f1_scores(Y[:, cols], pred[:, cols], [names[j] for j in cols], M[:, cols])
-        share = float(routed.mean())
-        rows.append(
-            {
-                "mode": mode,
-                "low": lo,
-                "high": hi,
-                "min_uncertain": m,
-                "routed_share": round(share, 3),
-                "macro_f1": round(s["macro_f1"], 4),
-                "micro_f1": round(s["micro_f1"], 4),
-                "cost_per_1k_usd": round(cost_per_1k(share, tok_in, tok_out, cfg), 4),
-            }
-        )
-    return pd.DataFrame(rows)
+    return pd.DataFrame([_row(d, settings["cascade"], *g) for g in grid])
+
+
+def final_score(settings: dict, first: str, llm: str, split: str = "gold_test") -> dict:
+    """Bands fixed on gold_dev (the served one and the sweep's pick), scored on ``split``."""
+    reports = resolve(settings["paths"]["reports"])
+    d = _prepare(settings, first, llm, split)
+    r = settings["serve"]["route"]
+    bands = {
+        "first_stage_only": (None, None, None, "first_only"),
+        "llm_only": (0.0, 1.0, 0, "llm_only"),
+        "served_band": (r["low"], r["high"], r["min_uncertain"], r["mode"]),
+    }
+    dev = reports / "metrics" / "cascade_gold_dev.json"
+    if dev.exists():
+        c = json.loads(dev.read_text(encoding="utf-8"))["chosen"]
+        bands["gold_dev_pick"] = (c["low"], c["high"], int(c["min_uncertain"]), c["mode"])
+    out = {
+        "split": split,
+        "first_stage": first,
+        "llm": llm,
+        "results": {k: _row(d, settings["cascade"], *b) for k, b in bands.items()},
+    }
+    path = reports / "metrics" / f"cascade_{split}.json"
+    path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    return out
 
 
 def frontier(table: pd.DataFrame) -> pd.DataFrame:
@@ -221,7 +258,7 @@ def run_sweep(settings: dict, first: str, llm: str, split: str = "gold_dev") -> 
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point."""
     p = argparse.ArgumentParser(description="Cascade band sweep.")
-    p.add_argument("cmd", choices=["sweep"])
+    p.add_argument("cmd", choices=["sweep", "score"], help="score: fixed bands, no tuning")
     p.add_argument("--first", default="modernbert_teacher")
     p.add_argument("--llm", default="llm_teacher_rag")
     p.add_argument("--split", default="gold_dev", choices=["gold_dev", "gold_test"])
@@ -230,7 +267,11 @@ def main(argv: list[str] | None = None) -> None:
     if args.split == "gold_test" and not args.final:
         p.error("gold_test is only for final numbers; pass --final if you mean it")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    out = run_sweep(load_settings(), args.first, args.llm, args.split)
+    settings = load_settings()
+    if args.cmd == "score":
+        out = final_score(settings, args.first, args.llm, args.split)
+    else:
+        out = run_sweep(settings, args.first, args.llm, args.split)
     print(json.dumps(out, indent=2, default=float))
 
 

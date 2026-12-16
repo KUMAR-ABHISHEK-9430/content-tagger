@@ -77,7 +77,14 @@ def test_sweep_writes_table_figure_and_summary(workspace):
     saved = json.loads((reports / "metrics" / "cascade_gold_dev.json").read_text())
     assert saved["chosen"]["macro_f1"] >= 1.0 - workspace["cascade"]["tolerance"]
 
+    final = cascade.final_score(workspace, "first", "llm_x", "gold_dev")["results"]
+    assert set(final) == {"first_stage_only", "llm_only", "served_band", "gold_dev_pick"}
+    assert final["gold_dev_pick"]["macro_f1"] == saved["chosen"]["macro_f1"]
+    assert final["llm_only"]["macro_f1"] == 1.0
+
 
 def test_gold_test_needs_final():
     with pytest.raises(SystemExit):
         cascade.main(["sweep", "--split", "gold_test"])
+    with pytest.raises(SystemExit):
+        cascade.main(["score", "--split", "gold_test"])

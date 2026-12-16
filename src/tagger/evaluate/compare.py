@@ -70,7 +70,10 @@ def main(argv: list[str] | None = None) -> None:
     """CLI entry point."""
     p = argparse.ArgumentParser(description="Compare models on a gold split.")
     p.add_argument("--split", default="gold_dev", choices=["gold_dev", "gold_test"])
+    p.add_argument("--final", action="store_true")
     args = p.parse_args(argv)
+    if args.split == "gold_test" and not args.final:
+        p.error("gold_test is only for final numbers; pass --final if you mean it")
     settings = load_settings()
     table = compare(settings, args.split)
     out = resolve(settings["paths"]["reports"]) / "metrics"

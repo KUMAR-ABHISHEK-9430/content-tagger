@@ -116,3 +116,43 @@ def test_sagemaker_server(settings):
             opener.open(urllib.request.Request(base + "/invocations", data=b"{}"))
     finally:
         srv.shutdown()
+
+
+def test_onnx_score_on_gold(workspace, monkeypatch):
+    import pandas as pd
+
+    from tagger.common.config import resolve
+    from tagger.common.tags import load_tags
+    from tagger.data import prepare
+    from tagger.data.gold import append_label
+    from tagger.serve import score
+
+    prepare.run(workspace)
+    gold_dir = resolve(workspace["paths"]["gold"])
+    cand = pd.read_parquet(gold_dir / "gold_candidates.parquet")
+    for fid in cand.loc[cand["split"] == "gold_dev", "film_id"]:
+        append_label(gold_dir / "gold_labels.jsonl", fid, ["drama"], "t")
+    names = load_tags().names
+
+    class Enc:
+        covered = {"drama", "war"}
+        keep = np.array([n in {"drama", "war"} for n in names])
+        th = np.full(len(names), 0.5, dtype=np.float32)
+
+        def __init__(self, *a):
+            pass
+
+        def predict_proba(self, texts):
+            p = np.zeros((len(texts), len(names)), dtype=np.float32)
+            p[:, names.index("drama")] = 0.9
+            p[:, ~self.keep] = np.nan
+            return p
+
+    monkeypatch.setattr(score, "OnnxEncoder", Enc)
+    res = score.score(workspace, "gold_dev")
+    assert res["macro_f1"] == 1.0 and res["n_films"] == len(cand[cand["split"] == "gold_dev"])
+    assert (
+        resolve(workspace["paths"]["reports"]) / "metrics" / "modernbert_onnx_gold_dev.json"
+    ).exists()
+    with pytest.raises(SystemExit):
+        score.main(["--split", "gold_test"])
