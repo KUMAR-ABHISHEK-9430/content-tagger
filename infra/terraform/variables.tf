@@ -37,3 +37,15 @@ variable "llm_model_id" {
   type        = string
   default     = "openai.gpt-oss-20b-1:0"
 }
+
+variable "enable_serverless" {
+  description = "SageMaker serverless endpoint for the latency comparison; turn off to destroy it"
+  type        = bool
+  default     = false
+}
+
+variable "serverless_memory_mb" {
+  description = "1024-6144 in 1 GB steps"
+  type        = number
+  default     = 6144
+}
