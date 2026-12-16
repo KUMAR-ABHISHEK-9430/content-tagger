@@ -7,8 +7,8 @@ LLM on Amazon Bedrock, which gets similar titles from a FAISS index as examples.
 scored on a hand-labelled gold set. The service runs as a real-time API and as a nightly batch,
 both on AWS and both built with Terraform.
 
-> Status: week 9 of 12. Encoders trained on teacher-LLM labels, a FAISS index of tagged films
-> and a cascade sweep on `gold_dev`. Serving on AWS comes in week 10.
+> Status: week 10 of 12. The real-time API runs on Lambda (ONNX ModernBERT first stage,
+> cascade routing to an LLM), deployed with Terraform. The nightly batch comes in week 11.
 
 ## Tags
 
@@ -102,6 +102,34 @@ Retrieved examples made the LLM worse: they carry the teacher's own tags, so the
 information and the model copies tags from loosely similar films. 100 films is a small set;
 differences under about 0.02 are noise. Final numbers come from `gold_test` in week 12.
 
+## Real-time API
+
+`POST /tag` with `{"title": ..., "plot": ...}` on a Lambda function URL (IAM auth). It returns
+tags with confidences, the path taken (`first_stage` or `llm`), model and prompt versions and
+latency. The first stage is the ModernBERT run exported to ONNX with 8-bit weights; films with
+3 or more tags in the 0.45-0.55 band go to the LLM (switched off until Bedrock is enabled).
+
+```bash
+uv pip install -e ".[serve,export,aws]"
+python -m tagger.models.export --run modernbert_teacher   # ONNX + a check against torch
+python -m tagger.serve.app "Heat" "A crew of thieves ..."  # local, no AWS
+
+cd infra/terraform && terraform init && terraform apply    # bucket, ECR, Lambda, URL
+python scripts/call_api.py --url <api_url> --bench 50      # signed calls, latency summary
+```
+
+Image: `docker/api.Dockerfile` (Lambda Python 3.12 base, onnxruntime, no torch), ~260 MB in
+ECR. Build with `--platform linux/amd64 --provenance=false`.
+
+| Lambda memory | cold start | warm p50 | warm p95 | est. $ per 1k calls* |
+| --- | --- | --- | --- | --- |
+| 2,048 MB | 13.2 s | 3.3 s | 5.3 s | ~0.10 |
+| 3,008 MB (default) | 6.3 s | 2.5 s | 3.8 s | ~0.11 |
+
+Client round trips to ap-south-1 over 50 `gold_dev` plots (up to 1,024 tokens). Lambda gives
+CPU in proportion to memory, so 3,008 MB is faster for about the same money. *After the free
+tier (400,000 GB-s a month), list price; LLM calls not included.
+
 Settings live in [`config/settings.yaml`](config/settings.yaml). Any key can be overridden with an
 environment variable, e.g. `TAGGER__DATA__MIN_PLOT_WORDS=80`.
 
@@ -115,11 +143,12 @@ pytest
 ## Layout
 
 ```
-src/tagger/      package: data, models, retrieval, llm, cascade, evaluate, common
+src/tagger/      package: data, models, retrieval, llm, cascade, serve, evaluate, common
 config/          tags.yaml, genre_map.yaml, keyword_map.yaml, settings.yaml
 prompts/         versioned LLM prompts
-scripts/         label_gold.py, bedrock_check.py
+scripts/         label_gold.py, bedrock_check.py, call_api.py, pack_molab.py
 tests/           unit tests and a small end-to-end test
-infra/terraform/ AWS resources (from week 8)
+docker/          Lambda image for the API
+infra/terraform/ AWS resources: bucket, ECR, Lambda + function URL
 reports/         metrics and data summaries from real runs
 ```
