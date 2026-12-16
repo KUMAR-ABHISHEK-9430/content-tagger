@@ -21,8 +21,9 @@ variable "image_tag" {
 }
 
 variable "lambda_memory_mb" {
-  type    = number
-  default = 2048
+  description = "CPU grows with memory; 3008 was ~28% faster than 2048 for about the same cost"
+  type        = number
+  default     = 3008
 }
 
 variable "llm_backend" {
