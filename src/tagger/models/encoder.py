@@ -24,19 +24,9 @@ from tagger.data.load import apply_teacher, load_split
 from tagger.evaluate.metrics import f1_scores
 from tagger.evaluate.predictions import save_predictions
 from tagger.evaluate.thresholds import tune_thresholds
+from tagger.models.truncation import truncate
 
 log = logging.getLogger(__name__)
-
-
-def truncate(ids: list[int], max_tokens: int, strategy: str, head: int = 128) -> list[int]:
-    """Cut a token list to ``max_tokens`` (special tokens not included)."""
-    if len(ids) <= max_tokens:
-        return ids
-    if strategy == "head":
-        return ids[:max_tokens]
-    if strategy == "head_tail":
-        return ids[:head] + ids[-(max_tokens - head) :]
-    raise ValueError(f"unknown truncation: {strategy}")
 
 
 def pos_weights(Y: np.ndarray, mask: np.ndarray, cap: float = 30.0) -> np.ndarray:
@@ -76,7 +66,9 @@ def run_config(settings: dict, run: str) -> dict:
 class Encoder:
     """Tokenizer + model + thresholds for one run."""
 
-    def __init__(self, cfg: dict, n_labels: int, model_dir: Path | None = None):
+    def __init__(
+        self, cfg: dict, n_labels: int, model_dir: Path | None = None, attn: str | None = None
+    ):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -93,6 +85,7 @@ class Encoder:
             problem_type="multi_label_classification",
             dtype=torch.float32,  # some checkpoints ship fp16 weights; autocast does the fp16 part
             ignore_mismatched_sizes=model_dir is None,
+            **({"attn_implementation": attn} if attn else {}),
         ).to(self.device)
         self.torch = torch
         cls, sep = self.tok.cls_token_id, self.tok.sep_token_id
@@ -191,7 +184,8 @@ def _subset(df, Y, M, n: int | None, seed: int):
     return df.iloc[idx].reset_index(drop=True), Y[idx], M[idx]
 
 
-def _predict(proba: np.ndarray, names: list[str], th: dict, covered: list[str]) -> np.ndarray:
+def predict_tags(proba: np.ndarray, names: list[str], th: dict, covered: list[str]) -> np.ndarray:
+    """Tags at or above their threshold; tags the model wasn't trained on are never on."""
     t = np.array([th.get(n, 0.5) for n in names])
     keep = np.array([n in covered for n in names])
     return (proba >= t) & keep
@@ -231,7 +225,7 @@ def train(settings: dict, run: str, max_train: int | None = None) -> dict:
     proba = enc.predict_proba(seqs_va)
     th = tune_thresholds(proba, Yva, Mva, tags.names, set(covered))
     cols = [tags.names.index(n) for n in covered]
-    pred = _predict(proba, tags.names, th, covered)
+    pred = predict_tags(proba, tags.names, th, covered)
     scores = f1_scores(Yva[:, cols], pred[:, cols], covered, Mva[:, cols])
     scores.update(thresholds=th, train_minutes=round(minutes, 1), loss_per_epoch=history)
 
@@ -254,7 +248,7 @@ def score(settings: dict, run: str, split: str) -> dict:
     df, Y, M = load_split(settings, split, tags)
     proba = enc.predict_proba(enc.encode(df["plot"].tolist()))
     covered = saved["covered"]
-    pred = _predict(proba, tags.names, saved["thresholds"], covered)
+    pred = predict_tags(proba, tags.names, saved["thresholds"], covered)
     cols = [tags.names.index(n) for n in covered]
     scores = f1_scores(Y[:, cols], pred[:, cols], covered, M[:, cols])
     scores["n_films"] = len(df)

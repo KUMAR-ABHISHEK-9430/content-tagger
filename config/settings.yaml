@@ -76,6 +76,16 @@ cascade:
   price_out_per_1k: 0.000618
   price_source: Bedrock on-demand list price for Qwen3 32B, Dec 2026
 
+serve:
+  model_dir: data/models/onnx/modernbert_teacher
+  model_s3_prefix: models/onnx/modernbert_teacher/  # pulled to /tmp at cold start when aws.bucket is set
+  llm_backend: null  # a key under llm.backends; null = first stage only (Bedrock not active yet)
+  llm_log: data/llm_logs/api_calls.jsonl
+  # cheapest clear gain on the sweep with the retrained ModernBERT: 17% of gold_dev films routed
+  route: {mode: film, low: 0.45, high: 0.55, min_uncertain: 3}
+  max_plot_chars: 20000
+  threads: 0  # onnxruntime threads; 0 = its default
+
 tracking:
   enabled: true
   uri: sqlite:///mlflow.db

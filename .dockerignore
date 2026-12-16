@@ -1,0 +1,6 @@
+*
+!config/
+!prompts/
+!src/
+!docker/api-requirements.txt
+**/__pycache__
