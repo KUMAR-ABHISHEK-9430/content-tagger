@@ -121,14 +121,18 @@ python scripts/call_api.py --url <api_url> --bench 50      # signed calls, laten
 Image: `docker/api.Dockerfile` (Lambda Python 3.12 base, onnxruntime, no torch), ~260 MB in
 ECR. Build with `--platform linux/amd64 --provenance=false`.
 
-| Lambda memory | cold start | warm p50 | warm p95 | est. $ per 1k calls* |
-| --- | --- | --- | --- | --- |
-| 2,048 MB | 13.2 s | 3.3 s | 5.3 s | ~0.10 |
-| 3,008 MB (default) | 6.3 s | 2.5 s | 3.8 s | ~0.11 |
+| path | cold start | warm p50 | warm p95 | model p50 | est. $ per 1k calls* |
+| --- | --- | --- | --- | --- | --- |
+| Lambda 2,048 MB | 13.2 s | 3.3 s | 5.3 s | 3.0 s | ~0.10 |
+| **Lambda 3,008 MB (default)** | 6.3 s | **2.5 s** | **3.8 s** | 2.1 s | ~0.11 |
+| SageMaker serverless 3,072 MB | ~3.1 s** | 3.7 s | 4.9 s | 2.0 s | ~0.13 |
 
 Client round trips to ap-south-1 over 50 `gold_dev` plots (up to 1,024 tokens). Lambda gives
-CPU in proportion to memory, so 3,008 MB is faster for about the same money. *After the free
-tier (400,000 GB-s a month), list price; LLM calls not included.
+CPU in proportion to memory, so 3,008 MB is faster for about the same money. The SageMaker
+endpoint runs the same container code and the model is as fast there, but every call pays
+~1.2 s more on the way through SageMaker's invoke path, so the API stays on Lambda only (the
+endpoint is in Terraform behind `enable_serverless`, off). *After free tiers, list prices; LLM
+calls not included. **The endpoint may have been warmed by its health checks just before.
 
 Settings live in [`config/settings.yaml`](config/settings.yaml). Any key can be overridden with an
 environment variable, e.g. `TAGGER__DATA__MIN_PLOT_WORDS=80`.
