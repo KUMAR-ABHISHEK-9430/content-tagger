@@ -1,0 +1,10 @@
+{
+  "n": 50,
+  "cold_starts": 0,
+  "cold_rtt_ms": null,
+  "warm_rtt_p50_ms": 3296.6,
+  "warm_rtt_p95_ms": 5309.3,
+  "server_p50_ms": 2988.9,
+  "server_p95_ms": 4983.6,
+  "share_llm": 0.0
+}
