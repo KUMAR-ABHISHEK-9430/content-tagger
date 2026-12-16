@@ -13,6 +13,7 @@ import argparse
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -21,21 +22,34 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def call(url: str, body: dict, region: str, session=None) -> tuple[dict, float]:
-    """POST /tag; returns the reply and the round trip in ms."""
+    """POST /tag; returns the reply and the round trip in ms.
+
+    `aws login` credentials last ~15 minutes and are rotated near expiry, so a request
+    signed just before a rotation can come back 403 "security token ... invalid". That
+    case is retried once with credentials fetched again; only the successful call is timed.
+    """
     import boto3
     from botocore.auth import SigV4Auth
     from botocore.awsrequest import AWSRequest
 
     session = session or boto3.Session()
     data = json.dumps(body).encode()
-    req = AWSRequest("POST", url.rstrip("/") + "/tag", data=data,
-                     headers={"content-type": "application/json"})  # fmt: skip
-    SigV4Auth(session.get_credentials(), "lambda", region).add_auth(req)
-    r = urllib.request.Request(req.url, data=data, headers=dict(req.headers), method="POST")
-    t0 = time.perf_counter()
-    with urllib.request.urlopen(r, timeout=60) as resp:
-        out = json.loads(resp.read())
-    return out, (time.perf_counter() - t0) * 1000
+    for attempt in (1, 2):
+        creds = session.get_credentials().get_frozen_credentials()
+        req = AWSRequest("POST", url.rstrip("/") + "/tag", data=data,
+                         headers={"content-type": "application/json"})  # fmt: skip
+        SigV4Auth(creds, "lambda", region).add_auth(req)
+        r = urllib.request.Request(req.url, data=data, headers=dict(req.headers), method="POST")
+        t0 = time.perf_counter()
+        try:
+            with urllib.request.urlopen(r, timeout=60) as resp:
+                out = json.loads(resp.read())
+            return out, (time.perf_counter() - t0) * 1000
+        except urllib.error.HTTPError as e:
+            if attempt == 2 or e.code != 403 or b"security token" not in e.read():
+                raise
+            session = boto3.Session()  # drop the stale credentials
+    raise AssertionError("unreachable")
 
 
 def bench(url: str, n: int, region: str) -> dict:
