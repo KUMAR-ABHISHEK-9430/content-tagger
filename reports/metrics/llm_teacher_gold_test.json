@@ -1,0 +1,179 @@
+{
+  "micro_f1": 0.5816599732262383,
+  "macro_f1": 0.5391228891357842,
+  "n_tags_scored": 40,
+  "per_tag": {
+    "action": {
+      "f1": 0.6076,
+      "support": 50
+    },
+    "adventure": {
+      "f1": 0.6,
+      "support": 23
+    },
+    "animation": {
+      "f1": 0.4444,
+      "support": 7
+    },
+    "biography": {
+      "f1": 0.72,
+      "support": 11
+    },
+    "comedy": {
+      "f1": 0.6465,
+      "support": 67
+    },
+    "crime": {
+      "f1": 0.8119,
+      "support": 51
+    },
+    "documentary": {
+      "f1": 0.8571,
+      "support": 4
+    },
+    "drama": {
+      "f1": 0.7811,
+      "support": 96
+    },
+    "family": {
+      "f1": 0.45,
+      "support": 26
+    },
+    "fantasy": {
+      "f1": 0.7308,
+      "support": 25
+    },
+    "horror": {
+      "f1": 0.7407,
+      "support": 17
+    },
+    "musical": {
+      "f1": 0.381,
+      "support": 11
+    },
+    "romance": {
+      "f1": 0.8142,
+      "support": 62
+    },
+    "science_fiction": {
+      "f1": 0.8444,
+      "support": 21
+    },
+    "thriller": {
+      "f1": 0.7183,
+      "support": 51
+    },
+    "war": {
+      "f1": 0.8485,
+      "support": 16
+    },
+    "western": {
+      "f1": 0.7692,
+      "support": 8
+    },
+    "coming_of_age": {
+      "f1": 0.5778,
+      "support": 20
+    },
+    "revenge": {
+      "f1": 0.5417,
+      "support": 16
+    },
+    "family_conflict": {
+      "f1": 0.6061,
+      "support": 49
+    },
+    "friendship": {
+      "f1": 0.4,
+      "support": 27
+    },
+    "survival": {
+      "f1": 0.1897,
+      "support": 12
+    },
+    "betrayal": {
+      "f1": 0.458,
+      "support": 33
+    },
+    "redemption": {
+      "f1": 0.4167,
+      "support": 17
+    },
+    "political_intrigue": {
+      "f1": 0.4286,
+      "support": 22
+    },
+    "forbidden_love": {
+      "f1": 0.0,
+      "support": 13
+    },
+    "good_vs_evil": {
+      "f1": 0.5091,
+      "support": 17
+    },
+    "identity": {
+      "f1": 0.507,
+      "support": 39
+    },
+    "loss_and_grief": {
+      "f1": 0.5684,
+      "support": 32
+    },
+    "dark": {
+      "f1": 0.5077,
+      "support": 37
+    },
+    "light_hearted": {
+      "f1": 0.5714,
+      "support": 64
+    },
+    "tense": {
+      "f1": 0.592,
+      "support": 79
+    },
+    "uplifting": {
+      "f1": 0.2727,
+      "support": 23
+    },
+    "romantic": {
+      "f1": 0.1111,
+      "support": 31
+    },
+    "melancholic": {
+      "f1": 0.5867,
+      "support": 28
+    },
+    "violence": {
+      "f1": 0.7085,
+      "support": 99
+    },
+    "sexual_content": {
+      "f1": 0.3226,
+      "support": 24
+    },
+    "substance_use": {
+      "f1": 0.1818,
+      "support": 29
+    },
+    "strong_language": {
+      "f1": 0.2154,
+      "support": 16
+    },
+    "frightening_scenes": {
+      "f1": 0.5263,
+      "support": 22
+    }
+  },
+  "n_films": 200,
+  "n_draft_labels": 200,
+  "invalid_rate": 0.0,
+  "retry_rate": 0.005,
+  "latency_p50_s": 0.094,
+  "latency_p95_s": 0.094,
+  "input_tokens": 252073,
+  "output_tokens": 42624,
+  "cost_usd": 0.0,
+  "model_id": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "prompt_version": "tagger_v2",
+  "examples_k": 0
+}

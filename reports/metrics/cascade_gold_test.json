@@ -1,0 +1,47 @@
+{
+  "split": "gold_test",
+  "first_stage": "modernbert_onnx",
+  "llm": "llm_teacher",
+  "results": {
+    "first_stage_only": {
+      "mode": "first_only",
+      "low": null,
+      "high": null,
+      "min_uncertain": null,
+      "routed_share": 0.0,
+      "macro_f1": 0.5197,
+      "micro_f1": 0.5349,
+      "cost_per_1k_usd": 0.0
+    },
+    "llm_only": {
+      "mode": "llm_only",
+      "low": 0.0,
+      "high": 1.0,
+      "min_uncertain": 0,
+      "routed_share": 1.0,
+      "macro_f1": 0.5391,
+      "micro_f1": 0.5817,
+      "cost_per_1k_usd": 0.3264
+    },
+    "served_band": {
+      "mode": "film",
+      "low": 0.45,
+      "high": 0.55,
+      "min_uncertain": 3,
+      "routed_share": 0.205,
+      "macro_f1": 0.5372,
+      "micro_f1": 0.5466,
+      "cost_per_1k_usd": 0.0669
+    },
+    "gold_dev_pick": {
+      "mode": "tags",
+      "low": 0.25,
+      "high": 0.85,
+      "min_uncertain": 5,
+      "routed_share": 0.985,
+      "macro_f1": 0.5688,
+      "micro_f1": 0.588,
+      "cost_per_1k_usd": 0.3215
+    }
+  }
+}
