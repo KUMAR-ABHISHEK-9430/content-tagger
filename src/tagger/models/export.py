@@ -91,10 +91,17 @@ def to_onnx(enc: Encoder, path: Path, opset: int = 17) -> None:
 
 
 def quantize(src: Path, dst: Path) -> None:
-    """Dynamic int8 weights; activations stay float."""
-    from onnxruntime.quantization import QuantType, quantize_dynamic
+    """8-bit weights, float activations (MatMulNBits).
 
-    quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8)
+    Dynamic int8 also quantizes activations; ModernBERT's activation outliers made that lose
+    7 points of macro F1. Weight-only keeps it within 0.002.
+    """
+    import onnx
+    from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+
+    q = MatMulNBitsQuantizer(onnx.load(str(src)), bits=8, block_size=32, is_symmetric=True)
+    q.process()
+    q.model.save_model_to_file(str(dst), use_external_data_format=False)
 
 
 def export(settings: dict, run: str, int8: bool = True, check_split: str = "gold_dev") -> dict:
