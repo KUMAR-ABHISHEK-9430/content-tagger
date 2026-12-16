@@ -1,5 +1,5 @@
 numpy>=1.26,<3
 onnxruntime>=1.20
-tokenizers>=0.20
+tokenizers>=0.20,<1  # 1.0 removed Tokenizer.no_truncation(), used in serve/onnx_model.py
 pyyaml>=6
 pydantic>=2.7
