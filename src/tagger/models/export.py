@@ -47,6 +47,21 @@ def _meta(cfg: dict, enc: Encoder, saved: dict, names: list[str]) -> dict:
     }
 
 
+def _saved_proba(settings: dict, run: str, split: str, df, names: list[str]):
+    """Probabilities from ``encoder score`` (run on the GPU), in ``df`` order, if saved."""
+    from tagger.evaluate.predictions import load_predictions, pred_dir
+
+    path = pred_dir(settings) / f"{run}_{split}.parquet"
+    if not path.exists():
+        return None
+    preds, _ = load_predictions(path)
+    preds = preds.set_index("film_id").loc[df["film_id"]]
+    cols = [f"p__{n}" for n in names]
+    return np.stack(
+        [preds[c].to_numpy() if c in preds else np.full(len(preds), np.nan) for c in cols], axis=1
+    ).astype(np.float32)
+
+
 def to_onnx(enc: Encoder, path: Path, opset: int = 17) -> None:
     """Trace the model on CPU with dynamic batch and length."""
     torch = enc.torch
@@ -112,7 +127,12 @@ def export(settings: dict, run: str, int8: bool = True, check_split: str = "gold
 
     df, Y, M = load_split(settings, check_split, tags)
     texts = df["plot"].tolist()
-    p_torch = enc.predict_proba(enc.encode(texts))
+    p_torch = _saved_proba(settings, run, check_split, df, tags.names)
+    if p_torch is None:
+        # eager attention on CPU at 1,024 tokens is memory hungry; keep batches tiny
+        enc.cfg["eval_batch_size"] = 2
+        p_torch = enc.predict_proba(enc.encode(texts))
+    del enc
     onx = OnnxEncoder(out)
     t0 = time.time()
     p_onnx = np.concatenate([onx.predict_proba([t]) for t in texts])
