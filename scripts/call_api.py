@@ -50,7 +50,20 @@ def call(url: str, body: dict, region: str, session=None) -> tuple[dict, float]:
     raise AssertionError("unreachable")
 
 
-def bench(url: str, n: int, region: str) -> dict:
+def call_endpoint(name: str, body: dict, region: str, client=None) -> tuple[dict, float]:
+    """Same request to the SageMaker serverless endpoint."""
+    import boto3
+
+    client = client or boto3.client("sagemaker-runtime", region_name=region)
+    t0 = time.perf_counter()
+    r = client.invoke_endpoint(
+        EndpointName=name, ContentType="application/json", Body=json.dumps(body)
+    )
+    out = json.loads(r["Body"].read())
+    return out, (time.perf_counter() - t0) * 1000
+
+
+def bench(url: str, n: int, region: str, endpoint: str | None = None) -> dict:
     """Tag ``n`` gold_dev films one by one and summarise latency and routing."""
     import boto3
     import numpy as np
@@ -61,9 +74,14 @@ def bench(url: str, n: int, region: str) -> dict:
     gold = resolve(load_settings()["paths"]["gold"]) / "gold_candidates.parquet"
     films = pd.read_parquet(gold).query("split == 'gold_dev'").head(n)
     session = boto3.Session()
+    sm = boto3.client("sagemaker-runtime", region_name=region) if endpoint else None
     rows = []
     for f in films.itertuples():
-        out, ms = call(url, {"title": f.title, "plot": f.plot}, region, session)
+        body = {"title": f.title, "plot": f.plot}
+        if endpoint:
+            out, ms = call_endpoint(endpoint, body, region, sm)
+        else:
+            out, ms = call(url, body, region, session)
         rows.append({"rtt_ms": ms, "server_ms": out["latency_ms"], "cold": out["cold_start"],
                      "path": out["path"]})  # fmt: skip
     df = pd.DataFrame(rows)
@@ -84,18 +102,26 @@ def bench(url: str, n: int, region: str) -> dict:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Call the tagging API.")
-    p.add_argument("--url", required=True, help="function URL (terraform output api_url)")
+    p.add_argument("--url", help="function URL (terraform output api_url)")
+    p.add_argument("--endpoint", help="SageMaker endpoint name instead of the URL")
     p.add_argument("--region", default="ap-south-1")
     p.add_argument("--title", default="")
     p.add_argument("--plot")
     p.add_argument("--bench", type=int, help="tag this many gold_dev films and summarise")
+    p.add_argument("--out", default="api_latency.json", help="file under reports/metrics")
     args = p.parse_args()
+    if not (args.url or args.endpoint):
+        p.error("give --url or --endpoint")
     if args.bench:
-        out = bench(args.url, args.bench, args.region)
-        path = ROOT / "reports" / "metrics" / "api_latency.json"
+        out = bench(args.url, args.bench, args.region, args.endpoint)
+        path = ROOT / "reports" / "metrics" / args.out
         path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     elif args.plot:
-        out, ms = call(args.url, {"title": args.title, "plot": args.plot}, args.region)
+        body = {"title": args.title, "plot": args.plot}
+        if args.endpoint:
+            out, ms = call_endpoint(args.endpoint, body, args.region)
+        else:
+            out, ms = call(args.url, body, args.region)
         out["round_trip_ms"] = round(ms, 1)
     else:
         p.error("give --plot or --bench")
