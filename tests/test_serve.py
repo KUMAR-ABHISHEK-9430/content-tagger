@@ -88,3 +88,31 @@ def test_handler_routes(settings, monkeypatch):
     health = {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/health"}
     assert json.loads(app.handler(health)["body"])["ok"]
     assert app.handler(ev | {"rawPath": "/nope"})["statusCode"] == 404
+
+
+def test_sagemaker_server(settings):
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    from tagger.serve import sagemaker
+
+    sagemaker.Handler.service = app.Service(
+        settings, FakeEncoder([0.9, 0.1, 0.2, 0.1]), FakeLLM([])
+    )
+    sagemaker.Handler.cold = True
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), sagemaker.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        assert json.loads(opener.open(base + "/ping").read())["ok"]
+        req = urllib.request.Request(base + "/invocations", data=b'{"plot": "a plot"}')
+        out = json.loads(opener.open(req).read())
+        assert out["cold_start"] is True and out["tags"][0]["tag"] == "drama"
+        assert json.loads(opener.open(req).read())["cold_start"] is False
+        with pytest.raises(urllib.error.HTTPError):
+            opener.open(urllib.request.Request(base + "/invocations", data=b"{}"))
+    finally:
+        srv.shutdown()
